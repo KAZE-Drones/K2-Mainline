@@ -9,11 +9,21 @@ if [ ! -d $D/moonraker/moonraker ]; then
   mkdir -p $D/moonraker && tar xzf $TMPDIR/mr.tgz -C $D/moonraker --strip-components=1 && rm $TMPDIR/mr.tgz
 fi
 mkdir -p $P/logs $P/database $P/comms $P/certs $P/misc $P/systemd
-[ -e $P/gcodes ] || ln -s /mnt/UDISK/klipper-mainline/printer_data/gcodes $P/gcodes
-[ -e $P/config ] || ln -s /mnt/UDISK/klipper-mainline/config $P/config
-cat > /mnt/UDISK/klipper-mainline/config/moonraker.conf <<'CFG'
-# Moonraker for the K2 mainline Debian (slot A). The stock-side instance keeps its own
-# config in /mnt/UDISK/klipper-mainline/printer_data/config.
+# config and gcodes are REAL folders here, outside /mnt/UDISK/klipper-mainline: Moonraker reserves the
+# Klipper source tree and refuses uploads/edits inside it (403 "forbidden by reserved path 'klipper'",
+# 2026-11-13). The old paths stay as links so klippy's paths and older scripts keep working.
+K=/mnt/UDISK/klipper-mainline
+for pair in "config:$K/config" "gcodes:$K/printer_data/gcodes"; do
+  name=${pair%%:*}; old=${pair#*:}
+  [ -L $P/$name ] && rm $P/$name
+  if [ ! -e $P/$name ]; then
+    if [ -d $old ] && [ ! -L $old ]; then mv $old $P/$name; else mkdir -p $P/$name; fi
+  fi
+  if [ ! -e $old ]; then mkdir -p "$(dirname $old)"; ln -s $P/$name $old; fi
+done
+cat > $P/config/moonraker.conf <<'CFG'
+# Moonraker for the K2 mainline Debian (slot A). config + gcodes live in /mnt/UDISK/debian/printer_data
+# (links from /mnt/UDISK/klipper-mainline/config and .../printer_data/gcodes).
 [server]
 host: 0.0.0.0
 port: 7125

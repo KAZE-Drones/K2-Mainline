@@ -1,0 +1,28 @@
+--- a/drivers/phy/allwinner/phy-sun4i-usb.c
++++ b/drivers/phy/allwinner/phy-sun4i-usb.c
+@@ -536,8 +536,24 @@
+ 	 * driver ignore the id pin and power VBUS with a PC attached. The id pin decides here.
+ 	 */
+ 	if (data->vbus_follows_id &&
+-	    (mode == PHY_MODE_USB_HOST || mode == PHY_MODE_USB_HOST_SS))
++	    (mode == PHY_MODE_USB_HOST || mode == PHY_MODE_USB_HOST_SS)) {
++		/*
++		 * K2: this comes from usb_add_hcd() of ehci0/ohci0, after their resets are released.
++		 * phy_init() clears SIDDQ (PHY analog power-down) in the HCI PMU register, but when the
++		 * MUSB glue runs the first phy_init() while ehci0 is still in reset, that write is lost
++		 * and port 0's host side stays powered down (2026-11-13: "usb4-port1: Cannot enable",
++		 * the chamber camera never enumerates). Clear it again here; re-apply passby in host.
++		 */
++		if (phy->pmu && data->cfg->hci_phy_ctl_clear) {
++			u32 val = readl(phy->pmu + REG_HCI_PHY_CTL);
++
++			val &= ~data->cfg->hci_phy_ctl_clear;
++			writel(val, phy->pmu + REG_HCI_PHY_CTL);
++		}
++		if (data->id_det == 0)
++			sun4i_usb_phy_passby(phy, 1);
+ 		return 0;
++	}
+ 
+ 	switch (mode) {
+ 	case PHY_MODE_USB_HOST:

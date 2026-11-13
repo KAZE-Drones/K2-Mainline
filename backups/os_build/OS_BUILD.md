@@ -48,7 +48,7 @@ Debian **13.7 (trixie) armhf**, mmdebstrap `minbase`, systemd 257, Python 3.13.5
 - Wi-Fi: `wpa_supplicant@wlan0` + systemd-networkd DHCP; `/etc/wpa_supplicant/wpa_supplicant-wlan0.conf` is a **placeholder without credentials**. Firmware in `/lib/firmware/brcm/`: `brcmfmac43456-sdio.bin` is the vendor `fw_bcm43456c5_ag.bin` (Debian ships no 43456 blob), NVRAM is this board's `nvram_ap6256.txt` as `brcmfmac43456-sdio.txt` and `.creality,k2-plus.txt`; Debian's 43455 firmware is also present.
 - Any USB Ethernet adapter gets DHCP (bring-up path that does not need Wi-Fi).
 - `/etc/fstab`: root by `PARTLABEL=rootfsA`, `PARTLABEL=UDISK` on `/mnt/UDISK` (`nofail`, not fsck'ed), tmpfs `/tmp`. Journal is kept in RAM.
-- Klipper: python3-cffi, greenlet, jinja2, serial, markupsafe, numpy. `klipper-k2.service` (**disabled**) runs `/mnt/UDISK/klipper-mainline/klippy/klippy.py` with `/mnt/UDISK/klipper-mainline/config/printer.cfg`; change the config in `/etc/default/klipper-k2`. No gcc in the image: klippy relies on the prebuilt `chelper/c_helper.so` already on UDISK.
+- Klipper: python3-cffi, greenlet, jinja2, serial, markupsafe, numpy. `klipper-k2.service` (**disabled**) runs `/mnt/UDISK/klipper-mainline/klippy-glibc/klippy.py` with `/mnt/UDISK/debian/printer_data/config/printer.cfg` (since 2026-11-13; `/mnt/UDISK/klipper-mainline/config` is a link to it); change the config in `/etc/default/klipper-k2`. No gcc in the image: klippy relies on the prebuilt `chelper/c_helper.so` already on UDISK.
 - `fw_printenv` / `fw_setenv` (libubootenv) with `/etc/fw_env.config` pointing at `env` / `env-redund`, for switching back to slot B.
 - Kernel modules for 6.12.117-k2 in `/lib/modules`.
 

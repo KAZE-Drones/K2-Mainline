@@ -39,6 +39,8 @@ FILES=(
   backups/os_build/kernel.config backups/os_build/kernel.config.fragment
   'backups/os_build/kernel-patches/*.patch' 'backups/os_build/*.dts' backups/os_build/rootfs_packages.txt
   'backups/os_build/bringup/*' 'backups/os_build/klipperscreen/*' 'backups/os_build/rootfs_overlay/**'
+  'klipperscreen/*'
+  backups/bootlogo/make_bootlogo.py
 )
 
 die() { echo "EXPORT FAILED: $*" >&2; exit 1; }

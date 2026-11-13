@@ -10,7 +10,7 @@ After=systemd-udev-settle.service
 [Service]
 Type=simple
 User=root
-Environment=KLIPPER_CONFIG=/mnt/UDISK/klipper-mainline/config/printer.cfg
+Environment=KLIPPER_CONFIG=/mnt/UDISK/debian/printer_data/config/printer.cfg
 Environment=KLIPPER_LOG=/mnt/UDISK/klipper-mainline/logs/klippy.log
 Environment=KLIPPER_API_SOCKET=/tmp/klippy_uds
 EnvironmentFile=-/etc/default/klipper-k2

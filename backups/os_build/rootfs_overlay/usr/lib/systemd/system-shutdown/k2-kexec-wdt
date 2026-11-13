@@ -1,0 +1,12 @@
+#!/bin/sh
+# systemd-shutdown hook (/usr/lib/systemd/system-shutdown/k2-kexec-wdt), runs right before the final kexec.
+# Arms the SoC watchdog (16 s, whole-system reset) behind the driver's back, so a new kernel that hangs
+# before its own sunxi-wdt driver probes (and stops it, ~1 s in) resets the printer into the normal slot.
+[ "$1" = kexec ] || exit 0
+exec /usr/bin/python3 -c '
+import mmap,os,struct
+f=os.open("/dev/mem",os.O_RDWR|os.O_SYNC)
+m=mmap.mmap(f,4096,mmap.MAP_SHARED,mmap.PROT_READ|mmap.PROT_WRITE,offset=0x02050000)
+struct.pack_into("<I",m,0xb4,0x16aa0001)   # WDOG_CFG: whole-system reset
+struct.pack_into("<I",m,0xb8,0x16aa00b1)   # WDOG_MODE: 16 s, enable
+'

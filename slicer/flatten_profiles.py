@@ -21,7 +21,7 @@ def load(kind, name):
     return d
 
 START = """; mainline K2 Plus start (config/printer.cfg macros)
-START_PRINT EXTRUDER_TEMP=[nozzle_temperature_initial_layer] BED_TEMP=[bed_temperature_initial_layer_single]
+START_PRINT EXTRUDER_TEMP=[nozzle_temperature_initial_layer] BED_TEMP=[bed_temperature_initial_layer_single] CHAMBER_TEMP=[overall_chamber_temperature]
 M83
 G92 E0
 G1 Z3 F600
@@ -34,7 +34,7 @@ G92 E0
 G1 Z1 F600"""
 
 m = load('machine', 'Creality K2 Plus 0.6 nozzle')
-m.update({'machine_start_gcode': START, 'machine_end_gcode': 'END_PRINT',
+m.update({'machine_start_gcode': START, 'machine_end_gcode': 'END_PRINT', 'layer_change_gcode': 'TIMELAPSE_TAKE_FRAME',
           'change_filament_gcode': '', 'thumbnails': []})
 p = load('process', '0.30mm Standard @Creality K2 Plus 0.6 nozzle')
 # names and compatible_printers stay as shipped: the CLI's compatibility check uses them
@@ -50,7 +50,7 @@ f.update({
           'textured_plate_temp': ['100'], 'textured_plate_temp_initial_layer': ['100'],
           'cool_plate_temp': ['100'], 'cool_plate_temp_initial_layer': ['100'],
           'eng_plate_temp': ['100'], 'eng_plate_temp_initial_layer': ['100'],
-          'chamber_temperature': ['0'], 'activate_chamber_temp_control': ['0']})
+          'chamber_temperature': ['50'], 'activate_chamber_temp_control': ['0']})
 os.makedirs(OUT, exist_ok=True)
 for n, d in (('machine', m), ('process', p), ('filament', f)):
     json.dump(d, open(os.path.join(OUT, n + '.json'), 'w', encoding='utf-8'), indent=1)

@@ -7,7 +7,7 @@ for f in k2-cam@.service k2-cam-nozzle.default k2-cam-chamber.default; do
   [ -f "$HERE/$f" ] || { echo "missing $HERE/$f (copy bringup/ next to this script)"; exit 1; }
 done
 D=/mnt/UDISK/debian
-C=/mnt/UDISK/klipper-mainline/config/moonraker.conf
+C=/mnt/UDISK/debian/printer_data/config/moonraker.conf
 sed -i '/^enable_inotify_warnings:/d; /^  \*:\/\/192\.168\.1\.\*$/d' $C
 mkdir -p /mnt/UDISK/klipper-mainline/docs
 export TMPDIR=$D/tmp

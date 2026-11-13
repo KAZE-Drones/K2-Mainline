@@ -53,6 +53,7 @@
 #
 # GPLv3, same as Klipper.
 import logging
+import os
 import struct
 import threading
 import time
@@ -475,15 +476,24 @@ class K2Motor:
                     lambda e, m=msg: self.printer.invoke_shutdown(m))
                 return
 
-    def _query(self, bus, frame, error, what):
-        # Send a frame that must be answered; return the reply payload (after CMD)
-        reply = self._xfer(bus, frame, self.timeout_ms)
+    def _query(self, bus, frame, error, what, tries=1):
+        # Send a frame that must be answered; return the reply payload (after CMD).
+        # tries > 1 only for pure reads (param read 06 02): a missing or garbled answer is sent
+        # again. 2026-11-13: board 0x84 once answered its first read after a host watchdog reset
+        # with 40 bytes of noise; the same read was clean on the next klippy restart.
+        for attempt in range(tries):
+            reply = self._xfer(bus, frame, self.timeout_ms)
+            ok = bool(reply) and frame_ok(reply) and reply[1] == frame[1] and reply[4] == frame[4]
+            if ok:
+                return reply[5:-1]
+            if attempt + 1 < tries:
+                logging.info("k2_motor: %s on %s: %s reply, reading again", what, bus,
+                             'garbled' if reply else 'no')
+                self._sleep_ms(50)
         if not reply:
             raise error("k2_motor: no reply on %s for %s (%s)" % (bus, what, frame.hex()))
-        if not frame_ok(reply) or reply[1] != frame[1] or reply[4] != frame[4]:
-            raise error("k2_motor: bad reply on %s for %s (%s): %s"
-                        % (bus, what, frame.hex(), reply.hex()))
-        return reply[5:-1]
+        raise error("k2_motor: bad reply on %s for %s (%s): %s"
+                    % (bus, what, frame.hex(), reply.hex()))
 
     def _sleep_ms(self, ms):
         if ms > 0:
@@ -550,15 +560,45 @@ class K2Motor:
                 if self.disc_restore_dir:
                     self._set_pin(dir_pin, 0)
         if missing:
-            raise error("k2_motor: no answer to the address query from %s after %d broadcasts"
-                        % (', '.join('%s 0x%02x' % m for m in missing), self.disc_rounds))
+            msg = ("k2_motor: no answer to the address query from %s after %d broadcasts"
+                   % (', '.join('%s 0x%02x' % m for m in missing), self.disc_rounds))
+            # 2026-11-13: after the extruder has moved, a host-only RESTART leaves nozzle_mcu
+            # running its old config and the board behind its transparent bus (0x81) stops
+            # answering; FIRMWARE_RESTART fixes it. For boards behind an MCU bus, ask for one
+            # firmware restart by ourselves (at most once per AUTO_FW_GUARD_S, so a board that
+            # is really gone still ends in this error instead of a restart loop). rs485 boards
+            # are not reset by a firmware restart, so they never trigger it.
+            if any(bus != 'rs485' for bus, _ in missing) and self._auto_fw_allowed():
+                logging.info("%s: requesting a firmware restart", msg)
+                self.printer.request_exit('firmware_restart')
+                raise error(msg + " (firmware restart requested automatically)")
+            raise error(msg)
+
+    AUTO_FW_GUARD = "/tmp/k2_motor_auto_firmware_restart"
+    AUTO_FW_GUARD_S = 120.
+
+    def _auto_fw_allowed(self):
+        try:
+            if time.time() - os.path.getmtime(self.AUTO_FW_GUARD) < self.AUTO_FW_GUARD_S:
+                logging.info("k2_motor: automatic firmware restart already tried in the last"
+                             " %.0f s, not again", self.AUTO_FW_GUARD_S)
+                return False
+        except OSError:
+            pass
+        try:
+            with open(self.AUTO_FW_GUARD, 'w') as f:
+                f.write("%.0f\n" % time.time())
+        except OSError:
+            logging.exception("k2_motor: cannot write %s", self.AUTO_FW_GUARD)
+            return False
+        return True
 
     def _sync_params(self, error):
         for bus, addr, items in self.params:
             for pid, want in items:
                 what = "board 0x%02x param %d" % (addr, pid)
                 data = self._query(bus, make_frame(addr, CMD_PARAM, bytes([0x02, pid])),
-                                   error, "read " + what)
+                                   error, "read " + what, tries=3)
                 if len(data) != 4:
                     raise error("k2_motor: %s on %s is not a float32 (%s)"
                                 % (what, bus, data.hex() or 'empty'))
