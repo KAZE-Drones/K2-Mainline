@@ -1,0 +1,330 @@
+K2 Plus MCU changes on top of upstream Klipper (https://github.com/Klipper3d/klipper) commit 29d4ec2.
+Apply:  git clone https://github.com/Klipper3d/klipper && cd klipper && git checkout 29d4ec2 && git apply klipper-29d4ec2-k2.patch
+
+diff --git a/src/generic/armcm_link.lds.S b/src/generic/armcm_link.lds.S
+index 94dd210..e1dc328 100644
+--- a/src/generic/armcm_link.lds.S
++++ b/src/generic/armcm_link.lds.S
+@@ -22,6 +22,10 @@ SECTIONS
+         _text_vectortable_start = .;
+         KEEP(*(.vector_table))
+         _text_vectortable_end = .;
++#if CONFIG_STM32_CREALITY_BL_HEADER
++        . = _text_vectortable_start + 0x200;
++        KEEP(*(.creality_header))
++#endif
+         *(.text .text.*)
+         *(.rodata .rodata*)
+     } > rom
+diff --git a/src/stm32/Kconfig b/src/stm32/Kconfig
+index e9aa087..dd39b73 100644
+--- a/src/stm32/Kconfig
++++ b/src/stm32/Kconfig
+@@ -312,6 +312,8 @@ choice
+         bool "2KiB bootloader" if MACH_STM32F103
+     config STM32_FLASH_START_1000
+         bool "4KiB bootloader" if MACH_STM32F1 || MACH_STM32F0
++    config STM32_FLASH_START_3000
++        bool "12KiB bootloader (Creality K2)" if MACH_STM32F103
+     config STM32_FLASH_START_4000
+         bool "16KiB bootloader" if MACH_STM32F207 || MACH_STM32F401 || MACH_STM32F4x5 || MACH_STM32F103 || MACH_STM32F072
+     config STM32_FLASH_START_20000
+@@ -325,6 +327,7 @@ config FLASH_APPLICATION_ADDRESS
+     default 0x8000800 if STM32_FLASH_START_800
+     default 0x8001000 if STM32_FLASH_START_1000
+     default 0x8002000 if STM32_FLASH_START_2000
++    default 0x8003000 if STM32_FLASH_START_3000
+     default 0x8004000 if STM32_FLASH_START_4000
+     default 0x8005000 if STM32_FLASH_START_5000
+     default 0x8007000 if STM32_FLASH_START_7000
+@@ -558,3 +561,36 @@ config STM32_CANBUS_PH13_PH14
+     default y if STM32_MMENU_CANBUS_PH13_PH14 || STM32_CMENU_CANBUS_PH13_PH14
+ 
+ endif
++
++######################################################################
++# Creality K2 transparent UART (motor driver board pass-through)
++######################################################################
++
++config STM32_TRANSPARENT_USART3_PB11_PB10
++    bool "K2 transparent UART to motor board (USART3 PB11/PB10)" if LOW_LEVEL_OPTIONS
++    depends on MACH_STM32F103 && !STM32_SERIAL_USART3
++    default n
++    help
++        Adds the config_transparent / transparent_send commands used by
++        the Creality K2 closed-loop extruder driver board. Only needed on
++        the K2 nozzle MCU.
++
++config STM32_TRANSPARENT_BAUD
++    int "Transparent UART baud rate" if STM32_TRANSPARENT_USART3_PB11_PB10
++    default 230400
++
++config STM32_CREALITY_BL_HEADER
++    bool "Creality bootloader image header (version + CRC slot at 0x200)" if LOW_LEVEL_OPTIONS
++    depends on MACH_STM32F103
++    default y if STM32_FLASH_START_3000
++    default n
++    help
++        The Creality K2 bootloader only starts an application that has
++        a 32 byte block at image offset 0x200: a 12 character firmware
++        version string followed by a CRC16 and the image length. This
++        reserves the block and writes the version string. The CRC and
++        length are filled in afterwards by stock/k2_fw_pack.py.
++
++config STM32_CREALITY_FW_VERSION
++    string "Creality firmware version string (12 characters)" if STM32_CREALITY_BL_HEADER
++    default "noz0_099_000"
+diff --git a/src/stm32/Makefile b/src/stm32/Makefile
+index 3c158d5..20df011 100644
+--- a/src/stm32/Makefile
++++ b/src/stm32/Makefile
+@@ -78,6 +78,8 @@ serial-src-$(CONFIG_MACH_STM32G0) := stm32/stm32f0_serial.c
+ serial-src-$(CONFIG_MACH_STM32G4) := stm32/stm32f0_serial.c
+ serial-src-$(CONFIG_MACH_STM32H7) := stm32/stm32f0_serial.c
+ src-$(CONFIG_SERIAL) += $(serial-src-y) generic/serial_irq.c
++src-$(CONFIG_STM32_TRANSPARENT_USART3_PB11_PB10) += stm32/usart_transparent.c
++src-$(CONFIG_STM32_CREALITY_BL_HEADER) += stm32/creality_header.c
+ usb-src-$(CONFIG_HAVE_STM32_USBFS) := stm32/usbfs.c
+ usb-src-$(CONFIG_HAVE_STM32_USBOTG) := stm32/usbotg.c
+ src-$(CONFIG_USBSERIAL) += $(usb-src-y) stm32/chipid.c generic/usb_cdc.c
+diff --git a/src/stm32/creality_header.c b/src/stm32/creality_header.c
+new file mode 100644
+index 0000000..4ba97fd
+--- /dev/null
++++ b/src/stm32/creality_header.c
+@@ -0,0 +1,17 @@
++// Image header required by the Creality K2 bootloader.
++//
++// The bootloader (0x08000000-0x08002fff) starts the application at
++// 0x08003000 only if the 32 byte block at image offset 0x200 holds:
++//   +0x00  12 character firmware version, e.g. "noz0_099_000"
++//   +0x0c  CRC16 of the image (little endian), computed with these 6 bytes as zero
++//   +0x0e  image length in bytes (little endian, 32 bit)
++// The CRC and length are zero here and are filled in after the build by
++// stock/k2_fw_pack.py (same job as Creality's tool/host_crc16.c).
++//
++// This file may be distributed under the terms of the GNU GPLv3 license.
++
++#include "autoconf.h" // CONFIG_STM32_CREALITY_FW_VERSION
++
++const char creality_header[32]
++    __attribute__((section(".creality_header"), used)) =
++    CONFIG_STM32_CREALITY_FW_VERSION;
+diff --git a/src/stm32/usart_transparent.c b/src/stm32/usart_transparent.c
+new file mode 100644
+index 0000000..65e6674
+--- /dev/null
++++ b/src/stm32/usart_transparent.c
+@@ -0,0 +1,212 @@
++// Creality K2 "transparent" UART: pass raw frames between the host and a
++// closed-loop motor driver board hanging off an MCU UART.
++//
++// Port of CrealityOfficial/K2_Series_Klipper src/gd32/usart_transparent.c to
++// mainline Klipper's src/stm32 (STM32F103 / GD32F303 register clone).
++// Same host commands and behaviour as the stock firmware:
++//   config_transparent oid=%c release=%c
++//   transparent_send oid=%c write=%*s timeout_ms=%u
++//   transparent_response oid=%c read=%*s
++// A reply frame is F7 ADDR LEN ... and is LEN + 3 bytes long. The response is
++// sent when that many bytes arrived, or empty when timeout_ms passes without
++// a byte (the timeout restarts on every received byte).
++//
++// This file may be distributed under the terms of the GNU GPLv3 license.
++
++#include <string.h> // memcpy
++#include "autoconf.h" // CONFIG_STM32_TRANSPARENT_BAUD
++#include "basecmd.h" // oid_alloc
++#include "board/gpio.h" // gpio_out_setup
++#include "board/irq.h" // irq_disable
++#include "board/misc.h" // timer_read_time
++#include "command.h" // DECL_COMMAND
++#include "internal.h" // enable_pclock
++#include "sched.h" // DECL_TASK
++
++#define USARTx USART3
++#define GPIO_Rx GPIO('B', 11)
++#define GPIO_Tx GPIO('B', 10)
++DECL_CONSTANT_STR("RESERVE_PINS_transparent", "PB11,PB10");
++
++// Poll the UART every half byte time
++#define POLL_TICKS (CONFIG_CLOCK_FREQ / CONFIG_STM32_TRANSPARENT_BAUD * 5)
++#define DATA_LEN_MAX 60
++#define TIMEOUT_MS_MAX 50000
++
++enum { TF_TX = 1<<0, TF_RX = 1<<1, TF_REPORT = 1<<2, TF_TIMEOUT = 1<<3 };
++
++struct transparent {
++    struct timer timer;
++    uint32_t last_time, timeout_ticks;
++    uint8_t flags, release;
++    uint8_t tx_pos, tx_len, rx_pos, rx_len;
++    uint8_t tx[DATA_LEN_MAX], rx[DATA_LEN_MAX];
++};
++
++static struct task_wake transparent_wake;
++
++static void
++usart_setup(void)
++{
++    enable_pclock((uint32_t)USARTx);
++    uint32_t pclk = get_pclock_frequency((uint32_t)USARTx);
++    uint32_t div = DIV_ROUND_CLOSEST(pclk, CONFIG_STM32_TRANSPARENT_BAUD);
++    USARTx->CR1 = 0;
++    USARTx->CR2 = 0;
++    USARTx->CR3 = 0;
++    USARTx->BRR = (((div / 16) << USART_BRR_DIV_Mantissa_Pos)
++                   | ((div % 16) << USART_BRR_DIV_Fraction_Pos));
++    // 8N1, polled: no interrupts
++    USARTx->CR1 = USART_CR1_UE | USART_CR1_RE | USART_CR1_TE;
++    // On the stm32f1 an alternate-function INPUT must be a plain input:
++    // pullup=1 selects that (pullup=0 would make the pin an AF output).
++    gpio_peripheral(GPIO_Rx, GPIO_FUNCTION(7), 1);
++    gpio_peripheral(GPIO_Tx, GPIO_FUNCTION(7), 0);
++}
++
++// Hand the pins back as plain GPIO (Tx low push-pull, Rx floating input)
++static void
++usart_release(void)
++{
++    USARTx->CR1 = 0;
++    gpio_out_setup(GPIO_Tx, 0);
++    gpio_in_setup(GPIO_Rx, 0);
++}
++
++static void
++rx_done(struct transparent *t, uint8_t flag)
++{
++    t->flags = flag;
++    sched_wake_task(&transparent_wake);
++}
++
++// Timer: move bytes in and out of the UART
++static uint_fast8_t
++transparent_event(struct timer *timer)
++{
++    struct transparent *t = container_of(timer, struct transparent, timer);
++    uint32_t sr = USARTx->SR;
++
++    if (t->flags & TF_RX) {
++        if (sr & (USART_SR_RXNE | USART_SR_ORE)) {
++            // Reading SR then DR also clears an overrun
++            uint8_t data = USARTx->DR;
++            t->rx[t->rx_pos] = data;
++            if (t->rx_pos == 2) {
++                uint32_t len = (uint32_t)data + 3;
++                if (len > DATA_LEN_MAX) {
++                    // Not a sane frame: report it as a timeout
++                    t->rx_len = 0;
++                    rx_done(t, TF_TIMEOUT);
++                    return SF_DONE;
++                }
++                t->rx_len = len;
++            }
++            t->rx_pos++;
++            t->last_time = timer_read_time();
++            if (t->rx_len && t->rx_pos >= t->rx_len) {
++                rx_done(t, TF_REPORT);
++                return SF_DONE;
++            }
++        } else if (timer_read_time() - t->last_time > t->timeout_ticks) {
++            t->rx_len = 0;
++            rx_done(t, TF_TIMEOUT);
++            return SF_DONE;
++        }
++    } else if (t->flags & TF_TX) {
++        if (sr & USART_SR_TXE) {
++            USARTx->DR = t->tx[t->tx_pos++];
++            if (t->tx_pos >= t->tx_len) {
++                t->flags = TF_RX;
++                t->last_time = timer_read_time();
++            }
++        }
++    }
++
++    t->timer.waketime += POLL_TICKS;
++    return SF_RESCHEDULE;
++}
++
++void
++command_config_transparent(uint32_t *args)
++{
++    struct transparent *t = oid_alloc(args[0], command_config_transparent
++                                      , sizeof(*t));
++    t->timer.func = transparent_event;
++    t->release = args[1];
++    // With release set the UART is only on the pins during a transfer
++    if (!t->release)
++        usart_setup();
++}
++DECL_COMMAND(command_config_transparent,
++             "config_transparent oid=%c release=%c");
++
++void
++command_transparent_send(uint32_t *args)
++{
++    struct transparent *t = oid_lookup(args[0], command_config_transparent);
++    uint8_t len = args[1];
++    uint8_t *write = command_decode_ptr(args[2]);
++    uint32_t timeout_ms = args[3];
++
++    // A transfer is still running: ignore, as the stock firmware does
++    if (t->flags & (TF_TX | TF_RX))
++        return;
++    if (!len || len > DATA_LEN_MAX)
++        shutdown("transparent data length invalid");
++    if (timeout_ms > TIMEOUT_MS_MAX)
++        timeout_ms = TIMEOUT_MS_MAX;
++
++    memcpy(t->tx, write, len);
++    t->tx_len = len;
++    t->tx_pos = t->rx_pos = t->rx_len = 0;
++    t->timeout_ticks = timer_from_us(timeout_ms * 1000);
++
++    if (t->release)
++        usart_setup();
++    // Drop any stale received byte
++    (void)USARTx->SR;
++    (void)USARTx->DR;
++
++    irq_disable();
++    t->flags = TF_TX;
++    t->timer.waketime = timer_read_time() + timer_from_us(200);
++    sched_add_timer(&t->timer);
++    irq_enable();
++}
++DECL_COMMAND(command_transparent_send,
++             "transparent_send oid=%c write=%*s timeout_ms=%u");
++
++// Report a finished transfer to the host
++void
++transparent_task(void)
++{
++    if (!sched_check_wake(&transparent_wake))
++        return;
++    uint8_t oid;
++    struct transparent *t;
++    foreach_oid(oid, t, command_config_transparent) {
++        if (!(t->flags & (TF_REPORT | TF_TIMEOUT)))
++            continue;
++        irq_disable();
++        sched_del_timer(&t->timer);
++        uint8_t len = (t->flags & TF_REPORT) ? t->rx_len : 0;
++        t->flags = 0;
++        irq_enable();
++        sendf("transparent_response oid=%c read=%*s", oid, len, t->rx);
++        if (t->release)
++            usart_release();
++    }
++}
++DECL_TASK(transparent_task);
++
++void
++transparent_shutdown(void)
++{
++    uint8_t oid;
++    struct transparent *t;
++    foreach_oid(oid, t, command_config_transparent) {
++        t->flags = 0;
++    }
++}
++DECL_SHUTDOWN(transparent_shutdown);

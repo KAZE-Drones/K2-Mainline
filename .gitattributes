@@ -1,0 +1,4 @@
+# Everything here runs on Linux: keep LF even on a Windows checkout (core.autocrlf=true would turn
+# shell scripts into CRLF and break them on the printer).
+* text=auto eol=lf
+*.patch -text

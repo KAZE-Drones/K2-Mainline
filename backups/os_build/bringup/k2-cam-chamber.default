@@ -1,0 +1,4 @@
+DEVICE=/dev/v4l/by-id/usb-Creality_3D_Technology_CREALITY_CAM_STsmart-video-index0
+PORT=8081
+RES=1280x720
+FPS=15

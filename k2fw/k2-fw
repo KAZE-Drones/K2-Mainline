@@ -1,0 +1,138 @@
+#!/bin/bash
+# k2-fw: update the K2 Plus boards from the printer itself (no ST-Link, no cables), through Creality's own
+# bootloaders and Creality's own tools (copied from the stock firmware into /mnt/UDISK/k2fw).
+#
+#   k2-fw versions                       main MCU, toolhead MCU and extruder board: bootloader versions
+#   k2-fw flash main|noz <image> [dry]   flash one MCU (image packed by k2_fw_pack.py, name <hw>-<ver>.bin)
+#   k2-fw rs485 <firmware dir> --confirm motor driver / belt tensioner boards via stock mcu_util_485
+#
+# How it works (backups/BOOTLOADER.md): the bootloaders run first after the MCU rail gets power (SoC pin
+# PE12, gpiochip0 line 140, 1 = off) and wait 15 s for a handshake at 115200; mcu_util talks to them.
+# Main MCU /dev/ttyS2 (hw mcu0_140_G32), toolhead MCU /dev/ttyS3 (hw noz0_130_G30), the extruder board
+# behind the toolhead MCU (mcu_util -t transparent mode), RS485 boards on /dev/ttyS5.
+# Nothing here touches a bootloader: mcu_util has no command for that. klippy is stopped first and started
+# again at the end, also after an error.
+set -u
+D=/mnt/UDISK/k2fw
+export LD_LIBRARY_PATH=$D
+U=$D/mcu_util
+LOG=$D/k2-fw.log
+
+say() { echo "$*"; echo "$(date '+%F %T') $*" >> $LOG; }
+die() { say "ABORT: $*"; exit 1; }
+
+[ "$(id -u)" = 0 ] || die "run as root (sudo)"
+[ -x $U ] || die "$U missing"
+
+klippy_stop() {
+    if systemctl is-active -q klipper-k2; then
+        say "--- stopping klippy"
+        systemctl stop klipper-k2
+        RESTART_KLIPPY=1
+    fi
+}
+klippy_start() {
+    if [ "${RESTART_KLIPPY:-0}" = 1 ]; then
+        say "--- starting klippy"
+        systemctl start klipper-k2
+    fi
+}
+trap klippy_start EXIT
+
+rail_cycle() {
+    say "--- power-cycling the MCU rail (PE12 off 2 s): both MCUs restart into their bootloaders"
+    gpioset -c gpiochip0 -t0 140=1 || die "gpioset failed"
+    sleep 2
+    gpioset -c gpiochip0 -t0 140=0 || die "gpioset failed (rail may be OFF: run gpioset -c gpiochip0 -t0 140=0)"
+    sleep 1
+}
+
+handshake() {   # $1 tty
+    local out
+    out=$($U -i $1 -c 2>&1); local r=$?
+    say "handshake $1: ret $r"
+    [ $r -eq 0 ] || say "$out"
+    return $r
+}
+
+version() {     # $1 tty -> prints <hw>-<fw>
+    $U -i $1 -g 2>/dev/null | tr -d '\r' | tail -1
+}
+
+cmd_versions() {
+    klippy_stop
+    rail_cycle
+    for t in /dev/ttyS2 /dev/ttyS3; do
+        handshake $t && say "$t: $(version $t)"
+    done
+    # extruder board behind the toolhead MCU, as stock's mcu_update does at every boot
+    if $U -i /dev/ttyS3 -t >/dev/null 2>&1; then
+        say "extruder board (via toolhead transparent mode): $(version /dev/ttyS3)"
+        $U -i /dev/ttyS3 -e >/dev/null 2>&1; say "transparent mode exit: ret $?"
+    else
+        say "extruder board: transparent mode not entered"
+    fi
+    for t in /dev/ttyS2 /dev/ttyS3; do
+        $U -i $t -s >/dev/null 2>&1; say "start app $t: ret $?"
+    done
+}
+
+cmd_flash() {   # $1 main|noz  $2 image  $3 dry
+    local TTY HW PFX
+    case "$1" in
+        noz)  TTY=/dev/ttyS3; HW=noz0_130_G30; PFX=noz0;;
+        main) TTY=/dev/ttyS2; HW=mcu0_140_G32; PFX=mcu0;;
+        *) die "flash main|noz <image>";;
+    esac
+    local IMG=$2 DRY=${3:-}
+    [ -f "$IMG" ] || die "image $IMG not found"
+    local BASE; BASE=$(basename "$IMG")
+    case "$BASE" in
+        ${HW}-${PFX}_[0-9][0-9][0-9]_[0-9][0-9][0-9].bin) ;;
+        *) die "file name must be ${HW}-${PFX}_NNN_NNN.bin, got $BASE";;
+    esac
+    say "--- image check $BASE"
+    python3 $D/k2_fw_pack.py verify "$IMG" | tee -a $LOG; [ ${PIPESTATUS[0]} -eq 0 ] || die "image fails the CRC/length check"
+    local NAMEVER IMGVER
+    NAMEVER=$(echo "$BASE" | sed "s/^.*-\(${PFX}_[0-9_]*\)\.bin\$/\1/")
+    IMGVER=$(dd if="$IMG" bs=1 skip=512 count=12 2>/dev/null)
+    [ "$NAMEVER" = "$IMGVER" ] || die "version in the file name ($NAMEVER) differs from the image ($IMGVER)"
+    [ "$DRY" = dry ] && { say "DRY RUN: image OK, nothing sent"; return 0; }
+    klippy_stop
+    rail_cycle
+    handshake $TTY || die "no handshake on $TTY (the bootloader starts the existing app by itself after 15 s)"
+    local V; V=$(version $TTY)
+    say "before: $V"
+    case "$V" in ${HW}-*) ;; *) $U -i $TTY -s >/dev/null 2>&1; die "bootloader reports '$V', expected ${HW}-...";; esac
+    # the other MCU gets no handshake: its bootloader starts its app by itself after 15 s
+    say "--- flashing $TTY"
+    $U -i $TTY -u -f "$IMG" 2>&1 | tee -a $LOG; local R=${PIPESTATUS[0]}
+    [ $R -eq 0 ] && say "FLASH OK: $BASE" || die "flash failed ret $R (bootloader intact: run again, or flash a known image)"
+}
+
+cmd_rs485() {   # $1 firmware dir  $2 --confirm
+    local DIR=${1:-}
+    [ -d "$DIR" ] || die "rs485 <firmware dir> --confirm  (dir with Creality's mot*/bet* .bin files)"
+    cat <<EOF
+mcu_util_485 is Creality's own RS485 updater (stock ran it at every boot). In one run it finds every board on
+the RS485 bus, RE-ASSIGNS their addresses, compares versions with the .bin files in $DIR and FLASHES every
+board whose version differs, then starts them. A board that fails mid-flash needs its own bootloader to
+recover (not tested on this printer). Only Creality's own firmware files exist for these boards.
+Files in $DIR:
+$(ls -1 "$DIR" | sed 's/^/  /')
+EOF
+    [ "${2:-}" = --confirm ] || die "not run: add --confirm to really run it"
+    klippy_stop
+    rail_cycle
+    say "--- mcu_util_485 -i /dev/ttyS5 -d $DIR -b 230400 -c"
+    $D/mcu_util_485 -i /dev/ttyS5 -d "$DIR" -b 230400 -c 2>&1 | tee -a $LOG
+    say "mcu_util_485 ret ${PIPESTATUS[0]}"
+    for t in /dev/ttyS2 /dev/ttyS3; do handshake $t >/dev/null 2>&1 && $U -i $t -s >/dev/null 2>&1; done
+}
+
+case "${1:-}" in
+    versions) cmd_versions;;
+    flash) shift; cmd_flash "$@";;
+    rs485) shift; cmd_rs485 "$@";;
+    *) sed -n '2,8p' "$0"; exit 2;;
+esac

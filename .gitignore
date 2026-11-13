@@ -1,0 +1,42 @@
+# Guard rail: tools/export_from_workdir.sh only copies an allowlist, this catches anything else.
+# Dumps, images and build output
+*.img
+*.ext4
+*.bin
+*.elf
+*.dtb
+*.so
+*.so.*
+zImage*
+*.tar.gz
+*.tgz
+*.zip
+# Creality tools and libraries, AI models
+mcu_util
+mcu_util_485
+libCrLog*
+libjson-c*
+*.param
+*.ncnn.*
+*.onnx
+k2ai-detect
+# logs, captures, photos, private config
+*.log
+sniff_*
+recon*.txt
+*.jpg
+*.jpeg
+*.png
+k2ai.json
+wpa_supplicant*.conf.real
+# work-folder trees that never belong here
+backups/parts/
+backups/os_extract/
+backups/stock_fw/
+backups/cfg_extract/
+creality_recovery/
+fw/klipper/
+fw/build/
+# python
+__pycache__/
+*.pyc

@@ -1,0 +1,3 @@
+# Let systemd see V4L2 cameras as device units (dev-videoN.device), so a unit ordered on one does not hit the
+# 90 s device timeout. k2-cam@.service waits for its /dev/v4l/by-id path itself; this rule is a harmless extra.
+SUBSYSTEM=="video4linux", KERNEL=="video[0-9]*", TAG+="systemd"

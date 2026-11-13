@@ -1,0 +1,16 @@
+# Any USB Ethernet adapter (asix / r8152 / cdc_ether modules are built) gets
+# DHCP: a bring-up path that does not depend on the untested Wi-Fi.
+[Match]
+Type=ether
+Kind=!*
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+DHCP=yes
+
+[DHCPv4]
+# Wi-Fi (600) stays the main route: the RJ45 goes to a different network (user, 2026-11-12), and a
+# wired lease on the same 192.168.1.x range must not take the printer away from the Wi-Fi side.
+RouteMetric=1000

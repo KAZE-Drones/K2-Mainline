@@ -1,0 +1,7 @@
+# Settings for klipper-k2.service (unit is disabled by default).
+# The UDISK tarball ships config/test_main_only.cfg (main MCU only); use it for
+# a first cautious start, printer.cfg for the full machine.
+KLIPPER_CONFIG=/mnt/UDISK/klipper-mainline/config/printer.cfg
+#KLIPPER_CONFIG=/mnt/UDISK/klipper-mainline/config/test_main_only.cfg
+KLIPPER_LOG=/mnt/UDISK/klipper-mainline/logs/klippy.log
+KLIPPER_API_SOCKET=/tmp/klippy_uds

@@ -1,0 +1,13 @@
+{
+  "ntfy": "https://ntfy.sh",
+  "status_topic": "<status topic, kept only on the printer>",
+  "cmd_topic": "<command topic, kept only on the printer>",
+  "mode": "pause",
+  "early_s": 900,
+  "early_every": 20,
+  "every": 45,
+  "models": {"spaghetti": 0.5, "warp": 0.5},
+  "frames": 3,
+  "foreign": 0.5,
+  "threads": 1
+}

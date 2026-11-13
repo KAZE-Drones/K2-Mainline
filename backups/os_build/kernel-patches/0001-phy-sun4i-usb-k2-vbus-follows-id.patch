@@ -1,0 +1,75 @@
+--- a/drivers/phy/allwinner/phy-sun4i-usb.c
++++ b/drivers/phy/allwinner/phy-sun4i-usb.c
+@@ -135,6 +135,8 @@
+ 	struct notifier_block vbus_power_nb;
+ 	bool vbus_power_nb_registered;
+ 	bool force_session_end;
++	/* K2: port 0 VBUS switched by the id pin alone (DT "k2,vbus-follows-id") */
++	bool vbus_follows_id;
+ 	int id_det_irq;
+ 	int vbus_det_irq;
+ 	int id_det;
+@@ -468,6 +470,10 @@
+ 	if (!phy->vbus || phy->regulator_on)
+ 		return 0;
+ 
++	/* K2: VBUS of port 0 follows the id pin only, see the id/vbus scan */
++	if (phy->index == 0 && data->vbus_follows_id)
++		return 0;
++
+ 	/* For phy0 only turn on Vbus if we don't have an ext. Vbus */
+ 	if (phy->index == 0 && sun4i_usb_phy0_have_vbus_det(data) &&
+ 				data->vbus_det) {
+@@ -496,6 +502,9 @@
+ 	if (!phy->vbus || !phy->regulator_on)
+ 		return 0;
+ 
++	if (phy->index == 0 && data->vbus_follows_id)
++		return 0;
++
+ 	regulator_disable(phy->vbus);
+ 	phy->regulator_on = false;
+ 
+@@ -522,6 +531,14 @@
+ 		return -EINVAL;
+ 	}
+ 
++	/*
++	 * K2: usb_add_hcd() asks for host mode on phy0 (ehci0/ohci0 share it). That would make the
++	 * driver ignore the id pin and power VBUS with a PC attached. The id pin decides here.
++	 */
++	if (data->vbus_follows_id &&
++	    (mode == PHY_MODE_USB_HOST || mode == PHY_MODE_USB_HOST_SS))
++		return 0;
++
+ 	switch (mode) {
+ 	case PHY_MODE_USB_HOST:
+ 		new_mode = USB_DR_MODE_HOST;
+@@ -621,6 +638,19 @@
+ 		sun4i_usb_phy0_set_id_detect(phy0, id_det);
+ 		data->id_det = id_det;
+ 		id_notify = true;
++
++		if (data->vbus_follows_id && phy->vbus) {
++			if (id_det != 0 && phy->regulator_on) {
++				regulator_disable(phy->vbus);
++				phy->regulator_on = false;
++				dev_info(&phy0->dev, "id high (host/PC attached): VBUS off\n");
++			} else if (id_det == 0 && !phy->regulator_on) {
++				if (!regulator_enable(phy->vbus)) {
++					phy->regulator_on = true;
++					dev_info(&phy0->dev, "id low (nothing attached): VBUS on\n");
++				}
++			}
++		}
+ 	}
+ 
+ 	if (vbus_det != data->vbus_det) {
+@@ -747,6 +777,7 @@
+ 		return PTR_ERR(data->id_det_gpio);
+ 	}
+ 
++	data->vbus_follows_id = of_property_read_bool(np, "k2,vbus-follows-id");
+ 	data->vbus_det_gpio = devm_gpiod_get_optional(dev, "usb0_vbus_det",
+ 						      GPIOD_IN);
+ 	if (IS_ERR(data->vbus_det_gpio)) {

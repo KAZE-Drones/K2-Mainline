@@ -1,0 +1,672 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Creality K2 Plus host board (board id CR0CN240110C10), Allwinner T113-i,
+ * 512 MiB DDR3, eMMC, AP6256 Wi-Fi. For mainline Linux 6.12.y.
+ *
+ * UNTESTED ON HARDWARE. Built to be APPENDED to the zImage
+ * (CONFIG_ARM_APPENDED_DTB) because the vendor U-Boot hands the kernel the
+ * vendor 5.4 BSP tree, which mainline cannot use.
+ *
+ * Source of every board fact, marked per entry:
+ *   [V]  verified: read from the decompiled vendor DT
+ *        (backups/os_extract/vendor_d2a000.dtb) or from the bootloader
+ *        blobs in the eMMC image
+ *   [G]  guessed / mainline convention, not confirmed for this board
+ */
+
+#include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/leds/common.h>
+
+/dts-v1/;
+
+#include "sun8i-t113s.dtsi"
+
+/ {
+	model = "Creality K2 Plus (T113-i)";
+	compatible = "creality,k2-plus", "allwinner,sun8i-t113i",
+		     "allwinner,sun8i-t113s";
+
+	aliases {
+		/* [V] vendor aliases serial0..5 -> uart0..5; /dev/ttyS5 must stay ttyS5 */
+		serial0 = &uart0;
+		serial2 = &uart2;
+		serial3 = &uart3;
+		serial4 = &uart4;
+		serial5 = &uart5;
+		/* eMMC first so it is mmcblk0 as on stock (root= uses PARTLABEL anyway) */
+		mmc0 = &mmc2;
+		mmc1 = &mmc1;
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+		/*
+		 * The vendor U-Boot's bootargs never reach this kernel (they
+		 * are written into the vendor DT, which is discarded), so the
+		 * command line lives here. root is slot A by GPT name.
+		 * clk_ignore_unused: [V] vendor passes it too; here it also
+		 * keeps the PWM7 clock that the vendor uses for the vdd-cpu
+		 * PWM regulator running exactly as the bootloader left it.
+		 */
+		bootargs = "console=ttyGS0,115200 console=ttyS0,115200 earlycon=uart8250,mmio32,0x02500000 root=PARTLABEL=rootfsA rootfstype=ext4 rootwait=40 rw clk_ignore_unused panic=10 g_serial.idVendor=0x1f3a g_serial.idProduct=0xefe8 fbcon=rotate:1";
+	};
+
+	/* [V] vendor DT: memory@40000000, 0x20000000 (512 MiB) */
+	memory@40000000 {
+		device_type = "memory";
+		reg = <0x40000000 0x20000000>;
+	};
+
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		/*
+		 * [V] OP-TEE lives in RAM (boot package item "optee", load
+		 * address 0x41b00000; U-Boot's own FDT /firmware/optee:
+		 * shm_base 0x41900000 +0x200000, ta_ram_base 0x41c00000
+		 * +0x400000). The vendor U-Boot adds this reservation to the
+		 * vendor DT at run time; here it must be static.
+		 */
+		optee@41900000 {
+			reg = <0x41900000 0x700000>;
+			no-map;
+		};
+
+		/*
+		 * [V] regions from vendor reserved-memory (DSP firmware,
+		 * rpmsg buffers, share space 0x42000000..0x4224c000).
+		 * [G] probably unused (bootcmd never runs boot_dsp0), kept
+		 * out of the allocator as a precaution.
+		 */
+		/*
+		 * Kernel log kept in RAM across a reset (pstore/ramoops). Readable over
+		 * FEL after a failed boot: sunxi-fel read 0x5ff00000 ... (the mainline SPL
+		 * used for FEL does not touch this area).
+		 */
+		ramoops@5ff00000 {
+			compatible = "ramoops";
+			reg = <0x5ff00000 0x100000>;
+			record-size = <0x20000>;
+			console-size = <0x40000>;
+			ftrace-size = <0>;
+			pmsg-size = <0x20000>;
+		};
+
+		dsp@42000000 {
+			reg = <0x42000000 0x300000>;
+			no-map;
+		};
+
+		/*
+		 * [V] boot logo framebuffer: the vendor U-Boot draws the logo here and leaves the TCON
+		 * scanning it out (stock cmdline "disp_reserve=1536000,0x5c91f000"). Mainline has no
+		 * display driver yet, so without this the RAM is reused and the panel shows garbage
+		 * (seen 2026-11-12 once Moonraker/nginx/ustreamer were running). Drop it when the
+		 * ST7701/TCON driver takes the display over.
+		 */
+		bootlogo@5c91f000 {
+			reg = <0x5c91f000 0x177000>;
+			no-map;
+		};
+	};
+
+	/*
+	 * [V] vendor DT has psci { arm,psci-1.0, smc } and the boot package
+	 * contains OP-TEE with psci_cpu_on. [G] that the vendor OP-TEE really
+	 * services CPU_ON for a mainline kernel: the vendor kernel uses its
+	 * own enable-method "allwinner,sun8iw20p1" instead. If the second
+	 * core fails to start, or the boot hangs right at "psci: probing",
+	 * delete this node (single core).
+	 */
+	psci {
+		compatible = "arm,psci-1.0", "arm,psci-0.2";
+		method = "smc";
+	};
+
+	/* [V] vendor "pio-33" / "pio-18" fixed rails */
+	reg_vcc3v3: regulator-3v3 {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc-3v3";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+	};
+
+	reg_vcc1v8: regulator-1v8 {
+		compatible = "regulator-fixed";
+		regulator-name = "vcc-1v8";
+		regulator-min-microvolt = <1800000>;
+		regulator-max-microvolt = <1800000>;
+		regulator-always-on;
+	};
+
+	/* [V] vendor usb0-vbus: 5 V, gpio PF3, enable-active-low */
+	reg_usb0_vbus: regulator-usb0-vbus {
+		compatible = "regulator-fixed";
+		regulator-name = "usb0-vbus";
+		regulator-min-microvolt = <5000000>;
+		regulator-max-microvolt = <5000000>;
+		regulator-enable-ramp-delay = <1000>;
+		gpio = <&pio 5 3 GPIO_ACTIVE_LOW>;	/* PF3 */
+	};
+
+	/*
+	 * [V] pin: vendor rfkill "power_en = PG16". [G] polarity (vendor flag
+	 * cell is 0, taken as active high) and that it gates the module's VBAT.
+	 */
+	reg_wifi_pwr: regulator-wifi-pwr {
+		compatible = "regulator-fixed";
+		regulator-name = "wifi-pwr";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		gpio = <&pio 6 16 GPIO_ACTIVE_HIGH>;	/* PG16 */
+		enable-active-high;
+		startup-delay-us = <50000>;
+		vin-supply = <&reg_vcc3v3>;
+	};
+
+	/*
+	 * [V] vendor wlan node: wlan_regon PG15, 32 kHz LPO on PG11 from
+	 * "32k-fanout1" (function clk_fanout1). [G] WL_REG_ON is active high
+	 * on AP6256, i.e. an active-low reset for pwrseq-simple.
+	 */
+	wifi_pwrseq: wifi-pwrseq {
+		compatible = "mmc-pwrseq-simple";
+		reset-gpios = <&pio 6 15 GPIO_ACTIVE_LOW>;	/* PG15 */
+		clocks = <&ccu CLK_FANOUT1>;
+		clock-names = "ext_clock";
+		assigned-clocks = <&ccu CLK_FANOUT1>;
+		assigned-clock-parents = <&ccu CLK_FANOUT_32K>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&clk_pg11_pin>;
+		post-power-on-delay-ms = <200>;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		/* [V] vendor leds/sys_led: PG6, flag 0 */
+		led-0 {
+			label = "sys-led";
+			function = LED_FUNCTION_HEARTBEAT;
+			gpios = <&pio 6 6 GPIO_ACTIVE_HIGH>;	/* PG6 */
+			linux,default-trigger = "heartbeat";
+		};
+	};
+
+	/*
+	 * TODO display (left out on purpose, nothing below is enabled):
+	 *  - panel: ST7701, 480x800 RGB666 on PD0..PD21 (&lcd_rgb666_pins) [V],
+	 *    dclk 25 MHz, ht 510 hbp 20 hspw 10, vt 844 vbp 24 vspw 4 [V].
+	 *  - init over bit-banged 9-bit SPI: reset PE13, SCK PB11, MOSI PB10,
+	 *    CS PB12 (active low), PB9 unused [V, from the vendor driver code].
+	 *    Needs spi-gpio + panel-sitronix-st7701 with a new panel
+	 *    descriptor carrying the sequence in
+	 *    backups/os_extract/st7701_init.txt (242 words, "tjc" variant;
+	 *    which variant this unit runs is still open, see OS_EXTRACT.md).
+	 *  - pipeline: &de, &mixer0, &tcon_top, &tcon_lcd0 with an RGB output
+	 *    endpoint to the panel.
+	 *  - backlight: PWM5 on PF6, 10 kHz, active high, enable PF0 [V].
+	 *    6.12 has no D1/T113 PWM driver, so either backport
+	 *    pwm-sun20i or use gpio-backlight on PF0 with PF6 driven high.
+	 *  - vdd-cpu is a PWM regulator on PWM7 in the vendor tree [V]; it is
+	 *    not described here, the bootloader's setting is left untouched
+	 *    (no cpufreq, clk_ignore_unused).
+	 */
+
+	/*
+	 * Display, added 2026-11-12 (UNTESTED; replaces the RGB part of the TODO above, see
+	 * backups/os_build/DISPLAY.md). Linux does NOT initialise the panel controller: it relies
+	 * on the vendor U-Boot having sent the init sequence, and only takes over the TCON
+	 * scan-out. So the panel reset (lcd_gpio_0 PE13) and the bit-banged SPI lines (PB9..PB12)
+	 * are deliberately not claimed by any node: if Linux pulsed PE13 the controller would
+	 * lose its init and the screen would stay dark.
+	 * Sources: U-Boot FDT (WSL ~/k2os/uboot_fdt.dts) node /soc/lcd0_2@5464000, the variant
+	 * U-Boot picks for this unit (stock cmdline lcm_id=gc9503cv_ue_480_800; that node has
+	 * lcd_driver_name "gc9503cv_ue_480_800", lcd_ic "gc9503cv", lcd_id 0x95 0x04), and the
+	 * vendor kernel DT (os_extract/vendor_d2a000.dtb) /soc/lcd0@5461000.
+	 */
+
+	/*
+	 * [V] lcd_bl_en = PF0, active high (U-Boot FDT data cell 1, vendor kernel DT flags 0).
+	 * On/off only: the brightness PWM (PWM5 on PF6) has no 6.12 driver, PF6 is held low (the
+	 * PWM input is inverted, low = full) by the lcd-backlight-pwm hog in the second &pio block below. Referenced by the panel, so
+	 * gpio-backlight keeps PF0 as U-Boot left it at probe; panel enable/disable switch it.
+	 */
+	lcd_backlight: backlight {
+		compatible = "gpio-backlight";
+		gpios = <&pio 5 0 GPIO_ACTIVE_HIGH>;	/* PF0 */
+		default-on;
+	};
+
+	/*
+	 * 480x800 RGB666 panel, GC9503CV controller (this unit, per lcm_id), already initialised
+	 * by U-Boot. Generic panel-dpi binding (panel-simple driver); the first compatible is a
+	 * board-specific name only, no driver matches it.
+	 * Timing conversion (Allwinner -> DRM, both write the same TCON registers):
+	 *   hsync-len = lcd_hspw, hback-porch = lcd_hbp - lcd_hspw (Allwinner hbp includes the
+	 *   sync pulse), hfront-porch = lcd_ht - lcd_x - lcd_hbp; same for vertical.
+	 * If the unit turns out to run an ST7701 variant instead (U-Boot nodes lcd0@5461000,
+	 * lcd0_1, lcd0_3): ht 510 hbp 20 hspw 10, vt 844 vbp 24 vspw 4 [V], i.e.
+	 * hfront 10 hback 10 hsync 10, vfront 20 vback 20 vsync 4.
+	 */
+	lcd_panel: panel {
+		compatible = "creality,k2-plus-lcd", "panel-dpi";	/* [G] name */
+		power-supply = <&reg_vcc3v3>;	/* [G] no lcd_power in either vendor tree [V] */
+		backlight = <&lcd_backlight>;
+		width-mm = <56>;		/* [V] lcd_width = 0x38 */
+		height-mm = <93>;		/* [V] lcd_height = 0x5d */
+
+		panel-timing {
+			clock-frequency = <25000000>;	/* [V] lcd_dclk_freq = 0x19 (MHz) */
+			hactive = <480>;		/* [V] lcd_x = 0x1e0 */
+			vactive = <800>;		/* [V] lcd_y = 0x320 */
+			hfront-porch = <40>;		/* [V] lcd_ht 0x21c (540) - 480 - 20 */
+			hback-porch = <0>;		/* [V] lcd_hbp 0x14 (20) - lcd_hspw 20 */
+			hsync-len = <20>;		/* [V] lcd_hspw = 0x14 */
+			vfront-porch = <40>;		/* [V] lcd_vt 0x35c (860) - 800 - 20 */
+			vback-porch = <0>;		/* [V] lcd_vbp 0x14 (20) - lcd_vspw 20 */
+			vsync-len = <20>;		/* [V] lcd_vspw = 0x14 */
+			/*
+			 * [V] lcd_hv_sync_polarity = 0; [G] that 0 means both active low (Allwinner
+			 * doc convention, and the TCON reset value mainline uses for "not positive").
+			 */
+			hsync-active = <0>;
+			vsync-active = <0>;
+			de-active = <1>;		/* [G] TCON default, no vendor property */
+			/*
+			 * [V] lcd_hv_clk_phase = 2 ("180 degrees"). [G] mapping: 0 here sets
+			 * DRM_BUS_FLAG_PIXDATA_DRIVE_NEGEDGE, which sun4i_tcon turns into the DCLK
+			 * invert bit (TCON0_IO_POL bit 26). Check against U-Boot's register value
+			 * (DISPLAY.md); if wrong, use 1.
+			 */
+			pixelclk-active = <0>;
+		};
+
+		port {
+			panel_in_tcon_lcd0: endpoint {
+				remote-endpoint = <&tcon_lcd0_out_panel>;
+			};
+		};
+	};
+};
+
+/*
+ * [V] 24 MHz crystal. The SoC dtsi leaves the frequency to the board. Without it every clock
+ * derived from dcxo has rate 0: the first slot A boot (2026-11-11) and the first FEL boot
+ * (2026-11-12) died with "sunxi-mmc 4022000.mmc: error rounding clk to 400000: -22",
+ * "mmc0: Failed to initialize a non-removable card", dw-apb-uart "clock rate not defined",
+ * "sun4i-usb-phy: failed to get clock usb0_phy", then "VFS: Unable to mount root fs".
+ */
+&dcxo {
+	clock-frequency = <24000000>;
+};
+
+/*
+ * APB1 clocks every UART. Left on the 24 MHz crystal (what the mainline FEL SPL does), 230400 baud
+ * is 24e6/16/230400 = 6.51 -> 7 % off: the first FEL boot saw 3274 framing errors on ttyS2 and no
+ * MCU. 600 MHz PLL_PERIPH0 / 6 = 100 MHz gives 231481 baud (+0.5 %), whichever bootloader ran.
+ */
+&ccu {
+	assigned-clocks = <&ccu CLK_APB1>;
+	assigned-clock-parents = <&ccu CLK_PLL_PERIPH0>;
+	assigned-clock-rates = <100000000>;
+};
+
+&pio {
+	/*
+	 * [V] vendor pinctrl: vcc-pf-supply and vcc-pg-supply = pio-18 (banks F and G at 1.8 V; G is the
+	 * SDIO Wi-Fi). The vendor names no supply for B..E, which leaves them in the 3.3 V reset mode;
+	 * say so explicitly here so mainline does not fall back to dummy regulators.
+	 */
+	vcc-pb-supply = <&reg_vcc3v3>;
+	vcc-pc-supply = <&reg_vcc3v3>;
+	vcc-pd-supply = <&reg_vcc3v3>;
+	vcc-pe-supply = <&reg_vcc3v3>;
+	vcc-pf-supply = <&reg_vcc1v8>;
+	vcc-pg-supply = <&reg_vcc1v8>;
+
+	/*
+	 * [V] stock /usr/bin/usb_host_5v.sh (run by /etc/init.d/board_init) drives these at boot; left
+	 * as inputs the internal hub (05e3:0610 on ehci1) stays in reset and no camera appears.
+	 * Measured on 2026-11-12: PF2 powers the chamber camera (XWF-1080p6, 32e6:9221). Stock calls it
+	 * "nozzle cam" and switches it OFF at boot; here it is on. PE12 (MCU power, 0 = on) is left
+	 * alone: as an input the MCUs run, and stock toggles it only to power-cycle them.
+	 */
+	usb-hub-reset-hog {
+		gpio-hog;
+		gpios = <5 5 GPIO_ACTIVE_HIGH>;		/* PF5, 1 = hub in reset */
+		output-low;
+		line-name = "usb-hub-reset";
+	};
+
+	usb-port-power-hog {
+		gpio-hog;
+		gpios = <6 18 GPIO_ACTIVE_HIGH>;	/* PG18 "USB_P_EN1", 0 = port power on */
+		output-low;
+		line-name = "usb-port1-power-n";
+	};
+
+	camera-power-hog {
+		gpio-hog;
+		gpios = <5 2 GPIO_ACTIVE_HIGH>;		/* PF2 "USB_P_EN3", 0 = camera power on */
+		output-low;
+		line-name = "camera-power-n";
+	};
+
+	/* [V] PB0/PB1 function uart0, pull-up */
+	uart0_pb0_pins: uart0-pb0-pins {
+		pins = "PB0", "PB1";
+		function = "uart0";
+		bias-pull-up;
+	};
+
+	/* [V] PC0/PC1 function uart2, pull-up */
+	uart2_pc_pins: uart2-pc-pins {
+		pins = "PC0", "PC1";
+		function = "uart2";
+		bias-pull-up;
+	};
+
+	/* [V] PB6/PB7 function uart3, pull-up */
+	uart3_pb6_pins: uart3-pb6-pins {
+		pins = "PB6", "PB7";
+		function = "uart3";
+		bias-pull-up;
+	};
+
+	/* [V] PB2/PB3 function uart4, pull-up */
+	uart4_pb_pins: uart4-pb-pins {
+		pins = "PB2", "PB3";
+		function = "uart4";
+		bias-pull-up;
+	};
+
+	/* [V] PB4/PB5 function uart5, pull-up: RS485 motor bus */
+	uart5_pb_pins: uart5-pb-pins {
+		pins = "PB4", "PB5";
+		function = "uart5";
+		bias-pull-up;
+	};
+
+	/* [V] PE16/PE17 function twi3 (mainline name i2c3) */
+	i2c3_pe_pins: i2c3-pe-pins {
+		pins = "PE16", "PE17";
+		function = "i2c3";
+	};
+
+	/* [V] vendor gmac@0 muxes PE10 as gmac0 too; mainline names PE10 function 8 "emac" EPHY-25M:
+	 * the SoC's 25 MHz clock for the Ethernet PHY (vendor use_ephy25m = 1) */
+	ephy_25m_pe10_pin: ephy-25m-pe10-pin {
+		pins = "PE10";
+		function = "emac";
+	};
+};
+
+/* [V] console: uart0 on PB0/PB1, 115200 (env console=ttyS0,115200) */
+&uart0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart0_pb0_pins>;
+	status = "okay";
+};
+
+/* [V] ttyS2: mainboard MCU, 230400 */
+&uart2 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart2_pc_pins>;
+	status = "okay";
+};
+
+/* [V] ttyS3: nozzle MCU, 230400 */
+&uart3 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart3_pb6_pins>;
+	status = "okay";
+};
+
+/* [V] ttyS4: enabled in the vendor DT, unused by the port */
+&uart4 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart4_pb_pins>;
+	status = "okay";
+};
+
+/*
+ * [V] ttyS5: RS485 bus to the X/Y/Z/Z1 motor boards, 230400 8N1. The vendor
+ * DT has no DE/RTS GPIO and no rs485 property (auto-direction transceiver),
+ * so none is set here.
+ */
+&uart5 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&uart5_pb_pins>;
+	status = "okay";
+};
+
+/*
+ * eMMC. [V] pins PC2..PC7 (so 4-bit bus), non-removable, 1.8 V HS200/DDR
+ * capable per vendor DT. [G] conservative here: 3.3 V-style high speed only
+ * (52 MHz); add mmc-hs200-1_8v + a real vqmmc once it boots. The vendor node
+ * is "disabled" in the stored DT and enabled by U-Boot at boot.
+ */
+&mmc2 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&mmc2_pins>;
+	vmmc-supply = <&reg_vcc3v3>;
+	bus-width = <4>;
+	non-removable;
+	cap-mmc-highspeed;
+	max-frequency = <52000000>;
+	/delete-property/ mmc-ddr-1_8v;
+	/delete-property/ mmc-ddr-3_3v;
+	status = "okay";
+};
+
+/*
+ * SDIO Wi-Fi, AP6256 (BCM43456, SDIO id 02d0:a9bf).
+ * [V] pins PG0..PG5, 4-bit, vmmc 3.3 V, bank G at 1.8 V, stock runs SDR104.
+ * [G] conservative: high speed (50 MHz) only, no UHS; in-band SDIO irq
+ * (vendor host-wake is PG10, polarity unknown, so no OOB interrupt here).
+ */
+&mmc1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&mmc1_pins>;
+	vmmc-supply = <&reg_wifi_pwr>;
+	vqmmc-supply = <&reg_vcc1v8>;
+	mmc-pwrseq = <&wifi_pwrseq>;
+	bus-width = <4>;
+	non-removable;
+	cap-sdio-irq;
+	keep-power-in-suspend;
+	max-frequency = <50000000>;
+	status = "okay";
+
+	wifi@1 {
+		compatible = "brcm,bcm4329-fmac";
+		reg = <1>;
+	};
+};
+
+/*
+ * Touch. [V] vendor ctp@14 "gt9xxnew_ts" on twi3, 400 kHz, INT PE15,
+ * wakeup/reset PE14, 480x800. [G] exact Goodix part (gt911 used as the
+ * generic compatible; the driver reads the chip id). The vendor DT also lists
+ * an alternative controller tlsc6x@2e with the same pins (no mainline driver).
+ */
+&i2c3 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c3_pe_pins>;
+	clock-frequency = <400000>;
+	status = "okay";
+
+	touchscreen@14 {
+		compatible = "goodix,gt911";
+		reg = <0x14>;
+		interrupt-parent = <&pio>;
+		interrupts = <4 15 IRQ_TYPE_EDGE_FALLING>;	/* PE15 */
+		irq-gpios = <&pio 4 15 GPIO_ACTIVE_HIGH>;	/* PE15 */
+		reset-gpios = <&pio 4 14 GPIO_ACTIVE_HIGH>;	/* PE14 */
+		touchscreen-size-x = <480>;
+		touchscreen-size-y = <800>;
+	};
+};
+
+/*
+ * USB. [V] stock runs both ports as hosts (ehci0: 05e3:0610 hub, ehci1:
+ * "CREALITY CAM" UVC); usb0 VBUS switch on PF3. [G] port 0 forced to host
+ * (the vendor tree treats it as OTG with id pin PG7; gadget mode is dropped).
+ */
+/*
+ * 2026-11-12, measured: port 0 is shared by the Micro USB socket and, inside the printer, the
+ * chamber camera. PG7 reads 0 while a PC is plugged into the Micro USB and 1 when nothing is
+ * (driven both ways, no pull needed). Stock switches on that: PC present -> USB device (ADB),
+ * VBUS off; nothing plugged -> host, PF3 VBUS on, chamber camera enumerates. Same here:
+ *  - PC plugged in: peripheral, the kernel's g_serial debug console (1f3a:efe8, no serial
+ *    number, so the PC's usbipd binding for the FEL device carries it), PF3 never driven;
+ *  - nothing plugged in: host through ehci0/ohci0 with PF3 VBUS on.
+ * The nozzle camera (XWF-1080p6) is behind the 05e3:0610 hub on port 1 (ehci1/ohci1).
+ *
+ * First attempt (2026-11-12, FEL test boot only) without a driver change: mainline 6.12 forced
+ * port 0 to host (usb_add_hcd() calls phy_set_mode(HOST) on phy0, "Changing dr_mode to 1"),
+ * ignored the id pin and powered VBUS with a PC attached (~4 min, switched off by hand).
+ * Fixed by kernel-patches/0001-phy-sun4i-usb-k2-vbus-follows-id.patch, enabled here with
+ * "k2,vbus-follows-id": host requests from the HCDs are ignored on phy0, phy power_on/off
+ * leave port 0 VBUS alone, and VBUS follows the id pin only (PC attached -> off).
+ * sun4i-usb-phy: id_det 0 = host, so PG7 is ACTIVE_LOW (PC present -> logical 1 -> device).
+ */
+&usb_otg {
+	dr_mode = "otg";
+	status = "okay";
+};
+
+&usbphy {
+	usb0_id_det-gpios = <&pio 6 7 GPIO_ACTIVE_LOW>;	/* PG7: low while a PC is plugged in */
+	usb0_vbus-supply = <&reg_usb0_vbus>;
+	k2,vbus-follows-id;
+	status = "okay";
+};
+
+&ehci0 {
+	status = "okay";
+};
+
+&ohci0 {
+	status = "okay";
+};
+
+&ehci1 {
+	status = "okay";
+};
+
+&ohci1 {
+	status = "okay";
+};
+
+/* [V] vendor watchdog@20500a0. Not started by the kernel; userspace opt-in. */
+&wdt {
+	status = "okay";
+};
+
+/*
+ * Ethernet: RJ45 on the back of the printer (user, 2026-11-13).
+ * [V] vendor eth@4500000 "allwinner,sunxi-gmac": status okay, phy-mode rmii, pins PE0..PE10 function
+ *     gmac0 (mux 8), use_ephy25m = 1 (the SoC feeds the PHY's 25 MHz from PE10), phy-rst = PE11 with
+ *     flags 0 (vendor driver: drive low, 50 ms, high, 50 ms). The stock kernel has the driver.
+ * [G] PHY part and address unknown (stock never logged an eth0): the PHY node has no reg, so the MDIO
+ *     bus is scanned. CLK_EMAC_25M has no consumer in mainline; stmmac enables its optional "pclk" at
+ *     probe, which switches the 25 MHz on before the PHY is looked for.
+ */
+&emac {
+	pinctrl-names = "default";
+	pinctrl-0 = <&rmii_pe_pins>, <&ephy_25m_pe10_pin>;
+	clocks = <&ccu CLK_BUS_EMAC>, <&ccu CLK_EMAC_25M>;
+	clock-names = "stmmaceth", "pclk";
+	phy-mode = "rmii";
+	phy-handle = <&ext_rmii_phy>;
+	status = "okay";
+};
+
+&mdio {
+	reset-gpios = <&pio 4 11 GPIO_ACTIVE_LOW>;	/* PE11, vendor phy-rst */
+	reset-delay-us = <50000>;
+	reset-post-delay-us = <50000>;
+
+	ext_rmii_phy: ethernet-phy {
+		compatible = "ethernet-phy-ieee802.3-c22";
+	};
+};
+
+/*
+ * [V] vendor timer_arch has clock-frequency = 24 MHz and
+ * arm,cpu-registers-not-fw-configured (the firmware does not program
+ * CNTFRQ/CNTVOFF), with the same four PPIs as mainline. Mirrored so the
+ * kernel uses the physical timer like the stock kernel does.
+ */
+/ {
+	timer {
+		clock-frequency = <24000000>;
+		arm,cpu-registers-not-fw-configured;
+	};
+};
+
+/*
+ * Display pipeline (see the panel node and DISPLAY.md): DE2 mixer0 -> TCON TOP ->
+ * TCON LCD0 -> RGB666 on PD0..PD21 -> panel. Mixer0, TCON TOP and TCON LCD0 are enabled
+ * in the SoC dtsi already; only the display engine needs switching on.
+ */
+&de {
+	status = "okay";
+};
+
+/*
+ * [G] Unused second pipeline (mixer1 / TV TCON, nothing connected on this board) switched
+ * off so the only CRTC is mixer0 + TCON LCD0 and the two never get paired up differently.
+ */
+&mixer1 {
+	status = "disabled";
+};
+
+&tcon_tv0 {
+	status = "disabled";
+};
+
+/*
+ * [V] U-Boot FDT pin group rgb18@0 / vendor kernel DT rgb18@0: PD0..PD21 function lcd0
+ * (muxsel 2), drive level 2 = 30 mA ("drive-strength = <0x1e>"), no pull.
+ */
+&lcd_rgb666_pins {
+	drive-strength = <30>;
+	bias-disable;
+};
+
+&tcon_lcd0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&lcd_rgb666_pins>;
+	status = "okay";
+};
+
+/* sun4i-tcon looks the panel up at output port 1, endpoint 0 (endpoint 1 is the DSI link) */
+&tcon_lcd0_out {
+	tcon_lcd0_out_panel: endpoint@0 {
+		reg = <0>;
+		remote-endpoint = <&panel_in_tcon_lcd0>;
+	};
+};
+
+&pio {
+	/*
+	 * [V] backlight PWM: lcd_pwm_ch 5 on PF6 (vendor pinctrl pwm5@0, function pwm5),
+	 * 10 kHz (lcd_pwm_freq 0x2710), lcd_pwm_pol 1 = INVERTED: low is full brightness.
+	 * Measured 2026-11-12 (FEL test boot): PF6 high = backlight dark; PF6 low = lit.
+	 * 6.12 has no D1/T113 PWM driver: the pin is held low (full brightness), on/off goes
+	 * through PF0 (gpio-backlight). Bank F runs at 1.8 V, as on stock.
+	 */
+	lcd-backlight-pwm-hog {
+		gpio-hog;
+		gpios = <5 6 GPIO_ACTIVE_HIGH>;		/* PF6 */
+		output-low;
+		line-name = "lcd-backlight-pwm";
+	};
+};

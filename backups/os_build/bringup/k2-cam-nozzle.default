@@ -1,0 +1,4 @@
+DEVICE=/dev/v4l/by-id/usb-XWF-1080p6_Camera_XWF-1080p6_Camera_202403191545002-video-index0
+PORT=8080
+RES=1280x720
+FPS=15

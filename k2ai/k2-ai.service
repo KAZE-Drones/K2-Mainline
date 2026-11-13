@@ -1,0 +1,20 @@
+# K2 AI print watcher, on the printer: Creality's stock AI models (spaghetti, warp, foreign objects) run by
+# k2ai-detect on the chamber camera during every print; pause + phone alert on a sustained detection; phone
+# STOP / PAUSE / SNAP. Everything lives on UDISK in /mnt/UDISK/k2ai (config k2ai.json holds the ntfy topics).
+[Unit]
+Description=K2 AI print watcher (stock models via k2ai-detect)
+After=moonraker.service k2-cam@chamber.service network-online.target
+Wants=moonraker.service
+RequiresMountsFor=/mnt/UDISK
+ConditionPathExists=/mnt/UDISK/k2ai/k2ai-detect
+
+[Service]
+Type=simple
+User=k2
+ExecStart=/usr/bin/python3 /mnt/UDISK/k2ai/k2ai_guard.py
+Restart=always
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

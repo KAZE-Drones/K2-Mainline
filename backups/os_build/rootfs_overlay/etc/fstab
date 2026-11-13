@@ -1,0 +1,7 @@
+# K2 Plus mainline rootfs (slot A). Partitions are addressed by GPT name so
+# nothing depends on mmcblk numbering.
+PARTLABEL=rootfsA  /           ext4   rw,noatime,errors=remount-ro  0 1
+# Big user partition shared with the stock system (Klipper lives here).
+# nofail: a missing/dirty UDISK must not stop the boot. Not fsck'ed from here.
+PARTLABEL=UDISK    /mnt/UDISK  ext4   rw,noatime,nofail,x-systemd.device-timeout=90s  0 0
+tmpfs              /tmp        tmpfs  nosuid,nodev,size=64m  0 0

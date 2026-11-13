@@ -1,0 +1,25 @@
+# KlipperScreen on the built-in LCD: X11 + GTK live in a Debian chroot on UDISK (/mnt/UDISK/ks-root)
+# because the 265 MB root file system cannot hold them. Only this unit file is on the root fs.
+[Unit]
+Description=KlipperScreen (X11 in /mnt/UDISK/ks-root)
+After=moonraker.service systemd-user-sessions.service
+Wants=moonraker.service
+RequiresMountsFor=/mnt/UDISK
+ConditionPathExists=/mnt/UDISK/ks-root/opt/KlipperScreen/screen.py
+
+[Service]
+Type=simple
+RootDirectory=/mnt/UDISK/ks-root
+MountAPIVFS=yes
+BindPaths=/dev /tmp
+BindReadOnlyPaths=/run/udev
+Environment=HOME=/root
+ExecStart=/usr/bin/xinit /opt/ks/start-x.sh -- /usr/bin/Xorg :0 vt7 -nocursor -nolisten tcp -keeptty
+# always: KlipperScreen can quit with status 0 (2026-11-12: after an error dialog), and the screen
+# must come back by itself
+Restart=always
+RestartSec=10
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

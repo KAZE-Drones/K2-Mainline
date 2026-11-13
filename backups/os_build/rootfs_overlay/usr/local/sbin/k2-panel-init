@@ -1,0 +1,38 @@
+#!/usr/bin/python3
+# K2 Plus LCD (GC9503CV 480x800): send the stock init sequence over the bit-banged SPI pins, but only
+# when the panel is held in reset (PE13 low), i.e. when Creality's U-Boot did not set it up (FEL test
+# boots). On a normal boot U-Boot has already initialised it and this exits without touching anything.
+# Reads PE13 from the PIO data register: requesting the line as an input would let it float (reset).
+import mmap, os, struct, sys, time
+SEQ = '/usr/local/share/k2/gc9503cv.txt'
+fd = os.open('/dev/mem', os.O_RDONLY | os.O_SYNC)
+m = mmap.mmap(fd, 4096, offset=0x02000000, prot=mmap.PROT_READ)
+pe_dat = struct.unpack('<I', m[0xd0:0xd4])[0]
+if pe_dat & (1 << 13) and '--force' not in sys.argv:
+    print('panel reset already released (U-Boot initialised it): nothing to do')
+    sys.exit(0)
+from periphery import GPIO
+L = lambda bank, pin: bank * 32 + pin
+rst = GPIO('/dev/gpiochip0', L(4, 13), 'high')   # PE13 reset, active low
+sck = GPIO('/dev/gpiochip0', L(1, 11), 'high')   # PB11
+sda = GPIO('/dev/gpiochip0', L(1, 10), 'high')   # PB10
+cs = GPIO('/dev/gpiochip0', L(1, 12), 'high')    # PB12
+io4 = GPIO('/dev/gpiochip0', L(1, 9), 'low')     # PB9, stock drives it low
+def word(dc, b):
+    cs.write(True); cs.write(False)
+    for bit in [dc] + [(b >> i) & 1 for i in range(7, -1, -1)]:
+        sck.write(False); sda.write(bool(bit)); sck.write(True)
+    sck.write(False)
+for v, d in ((1, .05), (0, .05), (1, .15)):      # stock power_on reset pulse
+    rst.write(bool(v)); time.sleep(d)
+n = 0
+for line in open(SEQ):
+    line = line.strip()
+    if line.startswith('delay'):
+        time.sleep(int(line.split()[1]) / 1000)
+    elif line[:2] and line[2:3] == ':':
+        word(0, int(line[:2], 16)); n += 1
+        for x in line[3:].split():
+            word(1, int(x, 16)); n += 1
+cs.write(True)
+print('panel initialised: %d SPI words' % n)

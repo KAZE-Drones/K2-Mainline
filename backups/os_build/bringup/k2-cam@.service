@@ -1,0 +1,20 @@
+# K2 camera streams (ustreamer, MJPEG passthrough, no CPU encode). Instances:
+#   k2-cam@nozzle  -> XWF-1080p6 nozzle camera, 127.0.0.1:8080, nginx /webcam/
+#   k2-cam@chamber -> CREALITY CAM chamber camera (USB port 0, only with the Micro USB unplugged), :8081, /webcam2/
+# Settings per instance in /etc/default/k2-cam-<instance> (DEVICE, PORT, RES, FPS).
+[Unit]
+Description=K2 camera stream %i (ustreamer)
+After=network.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/default/k2-cam-%i
+# wait for the camera (by-id path), so boot order and enumeration order do not matter
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 60); do [ -e "$DEVICE" ] && exit 0; sleep 1; done; echo "no $DEVICE"; exit 1'
+ExecStart=/usr/bin/ustreamer --device=${DEVICE} --format=MJPEG --encoder=HW --resolution=${RES} --desired-fps=${FPS} --host=127.0.0.1 --port=${PORT} --drop-same-frames=30 --slowdown
+Restart=always
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

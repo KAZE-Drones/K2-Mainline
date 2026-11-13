@@ -1,0 +1,14 @@
+#!/bin/sh /etc/rc.common
+# Mainline klippy from /mnt/UDISK/klipper-mainline (installed by bootmode.sh)
+START=55
+STOP=10
+USE_PROCD=1
+D=/mnt/UDISK/klipper-mainline
+start_service() {
+    mkdir -p $D/logs
+    procd_open_instance
+    procd_set_param env HOME=/mnt/UDISK
+    procd_set_param command nice -n -15 /usr/bin/python3 $D/klippy/klippy.py $D/config/printer.cfg -l $D/logs/klippy.log -a /tmp/klippy_uds_mainline
+    procd_set_param respawn 3600 10 0
+    procd_close_instance
+}

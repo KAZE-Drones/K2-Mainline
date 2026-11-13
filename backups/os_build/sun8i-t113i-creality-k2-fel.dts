@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * FEL test variant of sun8i-t113i-creality-k2.dts: the kernel is started straight
+ * from RAM over USB (sunxi-fel), without boot0 / OP-TEE / vendor U-Boot.
+ * Differences:
+ *  - no PSCI node: there is no secure monitor in this path (single core)
+ *  - the arch timer frequency is given here: nobody programs CNTFRQ in this path
+ * Root is still slot A (PARTLABEL=rootfsA) on the eMMC; nothing selects a boot slot,
+ * so a reset always comes back up in the stock system.
+ */
+#include "sun8i-t113i-creality-k2.dts"
+
+/ {
+	model = "Creality K2 Plus (T113-i), FEL test boot";
+	/delete-node/ psci;
+};
+
+&{/timer} {
+	clock-frequency = <24000000>;
+};

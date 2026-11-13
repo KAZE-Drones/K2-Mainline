@@ -1,0 +1,23 @@
+# Mainline Klipper from the UDISK install. Enabled since 2026-11-12. Manual control:
+#   systemctl enable --now klipper-k2
+# Settings: /etc/default/klipper-k2
+[Unit]
+Description=Mainline Klipper (klippy) from /mnt/UDISK/klipper-mainline
+RequiresMountsFor=/mnt/UDISK
+ConditionPathExists=/mnt/UDISK/klipper-mainline/klippy/klippy.py
+After=systemd-udev-settle.service
+
+[Service]
+Type=simple
+User=root
+Environment=KLIPPER_CONFIG=/mnt/UDISK/klipper-mainline/config/printer.cfg
+Environment=KLIPPER_LOG=/mnt/UDISK/klipper-mainline/logs/klippy.log
+Environment=KLIPPER_API_SOCKET=/tmp/klippy_uds
+EnvironmentFile=-/etc/default/klipper-k2
+ExecStart=/usr/bin/python3 /mnt/UDISK/klipper-mainline/klippy/klippy.py ${KLIPPER_CONFIG} -l ${KLIPPER_LOG} -a ${KLIPPER_API_SOCKET}
+# No automatic restart: a crashed motion host should stay down until looked at.
+Restart=no
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

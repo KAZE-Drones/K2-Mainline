@@ -1,0 +1,226 @@
+# Motor board parameter ids, from stock klippy "update_flash_param" log lines at cold boot (2026-11-11 14:14)
+# id_dec id_hex name  (configurable = stock klippy compares it with motor_control.cfg and may write it)
+  0 0x00 param_flash_param_version fixed
+  1 0x01 param_boot_key fixed
+  2 0x02 param_flash_key_write_retries_num fixed
+  3 0x03 param_system_startup_delay_ms fixed
+  4 0x04 param_pwm_period_s fixed
+  5 0x05 param_task_period_s fixed
+  6 0x06 param_use_default_param fixed
+  7 0x07 param_singleturn_control_mode fixed
+  8 0x08 param_elec_angle_calibration_standar_deg fixed
+ 11 0x0b param_emergency_pin_mode fixed
+ 12 0x0c param_stall_mode configurable
+ 13 0x0d param_stall_cur_A configurable
+ 14 0x0e param_stall_pos_err_rad configurable
+ 15 0x0f param_calibration_dir fixed
+ 16 0x10 param_encoder_cal_count_max fixed
+ 17 0x11 param_encoder_read_count fixed
+ 18 0x12 param_delay_ms_per_step fixed
+ 19 0x13 param_delay_ms_per_read fixed
+ 20 0x14 param_ud_cal_set configurable
+ 21 0x15 param_motion_dir configurable
+ 22 0x16 param_encoder_calibtate_official_cal_count_max fixed
+ 23 0x17 param_encoder_calibtate_official_ud_cal_set configurable
+ 24 0x18 param_encoder_calibration_round_count fixed
+ 26 0x1a driver_board_param_power_supply_V fixed
+ 27 0x1b driver_board_param_adc_ref_V fixed
+ 28 0x1c driver_board_param_amp_gain fixed
+ 29 0x1d driver_board_param_power_voltage_sample_gain fixed
+ 30 0x1e driver_board_param_R_of_current_sample_ohm fixed
+ 31 0x1f driver_board_param_adc_calibration_start_index fixed
+ 32 0x20 driver_board_param_adc_calibration_buffer_size fixed
+ 33 0x21 driver_board_param_led_toggle_period_s fixed
+ 34 0x22 driver_board_param_current_dir fixed
+ 35 0x23 driver_board_param_pwm_output_en fixed
+ 36 0x24 driver_board_param_mos_Ron fixed
+ 37 0x25 driver_board_param_mos_deadtime fixed
+ 38 0x26 driver_board_param_mos_rise_fall_time fixed
+ 39 0x27 driver_board_param_mos_max_peak_current fixed
+ 40 0x28 driver_board_param_mos_max_continuous_current fixed
+ 41 0x29 motor_param_R configurable
+ 42 0x2a motor_param_L configurable
+ 43 0x2b motor_param_Ke configurable
+ 44 0x2c motor_param_Kt fixed
+ 45 0x2d motor_param_mass fixed
+ 46 0x2e motor_param_J fixed
+ 47 0x2f motor_param_B fixed
+ 48 0x30 motor_param_stepping_angle_degree fixed
+ 49 0x31 motor_param_phase_nums fixed
+ 50 0x32 motor_param_pole_pair fixed
+ 51 0x33 motor_param_power_supply fixed
+ 52 0x34 motor_param_rated_voltage fixed
+ 53 0x35 motor_param_rated_current fixed
+ 54 0x36 motor_param_maximum_holding_torque fixed
+ 55 0x37 encoder_param_direction fixed
+ 56 0x38 encoder_param_encoder_bit fixed
+ 57 0x39 encoder_param_encoder_max_pulse fixed
+ 58 0x3a encoder_param_fake_encoder_en fixed
+ 59 0x3b encoder_param_fake_encoder_step fixed
+ 60 0x3c mcu_param_sysclk_hz fixed
+ 61 0x3d mcu_param_HSE_hz fixed
+ 62 0x3e mcu_param_uart_baudrate fixed
+ 63 0x3f mcu_param_input_pulse_counter_trigger_mode fixed
+ 64 0x40 mcu_param_input_pulse_counter_filter_level fixed
+ 65 0x41 controller_param_control_algorithm fixed
+ 66 0x42 controller_param_en_feedforward_idiq configurable
+ 67 0x43 controller_param_en_feedforward_uduq configurable
+ 68 0x44 controller_pos_loop_pid_param_en fixed
+ 69 0x45 controller_pos_loop_pid_param_bypass fixed
+ 70 0x46 controller_pos_loop_pid_param_kp configurable
+ 71 0x47 controller_pos_loop_pid_param_ki fixed
+ 72 0x48 controller_pos_loop_pid_param_kd fixed
+ 73 0x49 controller_pos_loop_pid_param_kc fixed
+ 74 0x4a controller_pos_loop_pid_ud_filter_param_en fixed
+ 75 0x4b controller_pos_loop_pid_ud_filter_param_fc fixed
+ 76 0x4c controller_pos_loop_pid_param_limit_ui fixed
+ 77 0x4d controller_pos_loop_pid_parma_limit_out fixed
+ 78 0x4e controller_pos_loop_pid_fal_param_en fixed
+ 79 0x4f controller_pos_loop_pid_fal_param_a fixed
+ 80 0x50 controller_pos_loop_pid_fal_param_d fixed
+ 81 0x51 controller_pos_loop_pid_fal_param_zoom fixed
+ 82 0x52 controller_pos_loop_pid_fal_param_section_nums fixed
+ 83 0x53 controller_pos_loop_pid_fal_param_inteval_gain fixed
+ 84 0x54 controller_spd_loop_pid_param_en fixed
+ 85 0x55 controller_spd_loop_pid_param_bypass fixed
+ 86 0x56 controller_spd_loop_pid_param_kp configurable
+ 87 0x57 controller_spd_loop_pid_param_ki configurable
+ 88 0x58 controller_spd_loop_pid_param_kd fixed
+ 89 0x59 controller_spd_loop_pid_param_kc configurable
+ 90 0x5a controller_spd_loop_pid_ud_filter_param_en fixed
+ 91 0x5b controller_spd_loop_pid_ud_filter_param_fc fixed
+ 92 0x5c controller_spd_loop_pid_param_limit_ui fixed
+ 93 0x5d controller_spd_loop_pid_parma_limit_out fixed
+ 94 0x5e controller_spd_loop_pid_fal_param_en configurable
+ 95 0x5f controller_spd_loop_pid_fal_param_a configurable
+ 96 0x60 controller_spd_loop_pid_fal_param_d fixed
+ 97 0x61 controller_spd_loop_pid_fal_param_zoom configurable
+ 98 0x62 controller_spd_loop_pid_fal_param_section_nums fixed
+ 99 0x63 controller_spd_loop_pid_fal_param_inteval_gain fixed
+100 0x64 controller_cur_loop_pid_param_en fixed
+101 0x65 controller_cur_loop_pid_param_bypass fixed
+102 0x66 controller_cur_loop_pid_param_kp configurable
+103 0x67 controller_cur_loop_pid_param_ki configurable
+104 0x68 controller_cur_loop_pid_param_kd fixed
+105 0x69 controller_cur_loop_pid_param_kc configurable
+106 0x6a controller_cur_loop_pid_ud_filter_param_en fixed
+107 0x6b controller_cur_loop_pid_ud_filter_param_fc fixed
+108 0x6c controller_cur_loop_pid_param_limit_ui fixed
+109 0x6d controller_cur_loop_pid_parma_limit_out fixed
+110 0x6e controller_cur_loop_pid_fal_param_en configurable
+111 0x6f controller_cur_loop_pid_fal_param_a configurable
+112 0x70 controller_cur_loop_pid_fal_param_d fixed
+113 0x71 controller_cur_loop_pid_fal_param_zoom configurable
+114 0x72 controller_cur_loop_pid_fal_param_section_nums fixed
+115 0x73 controller_cur_loop_pid_fal_param_inteval_gain fixed
+116 0x74 controller_leso_param_b0k configurable
+117 0x75 controller_leso_param_b0 fixed
+118 0x76 controller_leso_param_z3k configurable
+119 0x77 controller_leso_param_wp configurable
+120 0x78 controller_leso_param_ws configurable
+121 0x79 controller_leso_param_wd configurable
+122 0x7a controller_fwc_param_en configurable
+123 0x7b controller_fwc_param_I_max configurable
+124 0x7c controller_fwc_param_L fixed
+125 0x7d controller_fwc_param_phi_e fixed
+126 0x7e controller_fwc_param_pole_pair fixed
+127 0x7f controller_fwc_param_wm_base configurable
+128 0x80 controller_cur_filter_param_en configurable
+129 0x81 controller_cur_filter_param_Ts fixed
+130 0x82 controller_cur_filter_param_fc configurable
+131 0x83 controller_z3_filter_binary_second_order_param_en fixed
+132 0x84 controller_z3_filter_binary_second_order_param_fc fixed
+133 0x85 controller_z3_filter_binary_second_order_param_depth fixed
+134 0x86 controller_z3_filter_binary_second_order_param_zeta_0N fixed
+135 0x87 controller_z3_filter_binary_second_order_param_zeta_0D fixed
+136 0x88 controller_spd_out_filter_binary_second_order_param_en fixed
+137 0x89 controller_spd_out_filter_binary_second_order_param_fc fixed
+138 0x8a controller_spd_out_filter_binary_second_order_param_depth fixed
+139 0x8b controller_spd_out_filter_binary_second_order_param_zeta_0N fixed
+140 0x8c controller_spd_out_filter_binary_second_order_param_zeta_0D fixed
+141 0x8d controller_td_param_en configurable
+142 0x8e controller_td_param_h0_gain_h configurable
+143 0x8f controller_td_fhan_param_f0 configurable
+144 0x90 controller_td_param_d_gain configurable
+145 0x91 controller_td_param_dd_gain configurable
+146 0x92 controller_spd_out_filter_notch_0_param_en fixed
+147 0x93 controller_spd_out_filter_notch_0_param_f0 fixed
+148 0x94 controller_spd_out_filter_notch_0_param_f_width fixed
+149 0x95 controller_spd_out_filter_notch_0_param_depth fixed
+150 0x96 controller_spd_out_filter_notch_1_param_en fixed
+151 0x97 controller_spd_out_filter_notch_1_param_f0 fixed
+152 0x98 controller_spd_out_filter_notch_1_param_f_width fixed
+153 0x99 controller_spd_out_filter_notch_1_param_depth fixed
+154 0x9a controller_spd_out_filter_notch_2_param_en fixed
+155 0x9b controller_spd_out_filter_notch_2_param_f0 fixed
+156 0x9c controller_spd_out_filter_notch_2_param_f_width fixed
+157 0x9d controller_spd_out_filter_notch_2_param_depth fixed
+158 0x9e controller_motor_ripple_compensator_en fixed
+159 0x9f controller_motor_ripple_compensator_sin_coeffs_0_term_A fixed
+160 0xa0 controller_motor_ripple_compensator_sin_coeffs_0_term_n fixed
+161 0xa1 controller_motor_ripple_compensator_sin_coeffs_0_term_phi fixed
+162 0xa2 controller_motor_ripple_compensator_sin_coeffs_1_term_A fixed
+163 0xa3 controller_motor_ripple_compensator_sin_coeffs_1_term_n fixed
+164 0xa4 controller_motor_ripple_compensator_sin_coeffs_1_term_phi fixed
+165 0xa5 controller_motor_ripple_compensator_sin_coeffs_2_term_A fixed
+166 0xa6 controller_motor_ripple_compensator_sin_coeffs_2_term_n fixed
+167 0xa7 controller_motor_ripple_compensator_sin_coeffs_2_term_phi fixed
+168 0xa8 flash_manager_param_checksum_restore_en fixed
+169 0xa9 logger_param_en fixed
+170 0xaa logger_param_continuous_send fixed
+171 0xab logger_param_sample_interval_n fixed
+172 0xac logger_param_n_pack_to_send fixed
+173 0xad protection_param_protect_en configurable
+174 0xae protection_param_protect_report fixed
+175 0xaf protection_param_err_code_mask fixed
+176 0xb0 protection_param_warning_code_mask fixed
+177 0xb1 protection_param_encoder_mutation_coefficient_upper fixed
+178 0xb2 protection_param_encoder_mutation_coefficient_lower fixed
+179 0xb3 protection_param_prt_peak_cur_A configurable
+180 0xb4 protection_param_prt_continuous_cur_A configurable
+181 0xb5 protection_param_prt_continuous_time_s configurable
+182 0xb6 protection_param_prt_over_speed_rad_s configurable
+183 0xb7 protection_param_prt_over_speed_time_s configurable
+184 0xb8 protection_param_pos_over_limit_max_rad fixed
+185 0xb9 protection_param_pos_over_limit_min_rad fixed
+186 0xba protection_param_prt_cmd_mutation_turn fixed
+187 0xbb protection_param_prt_track_max_err configurable
+188 0xbc protection_param_prt_track_err_time configurable
+189 0xbd protection_param_power_voltage_min configurable
+190 0xbe protection_param_mcu_temp_max configurable
+191 0xbf protection_err_code_backup fixed
+192 0xc0 protection_warning_code_backup fixed
+193 0xc1 chopper_param_chopper_mode fixed
+194 0xc2 chopper_param_svpwm_mode fixed
+195 0xc3 chopper_param_base_pwm fixed
+196 0xc4 chopper_param_offset_pwm_en fixed
+197 0xc5 chopper_param_offset_pwm fixed
+198 0xc6 chopper_param_hybrid_decay_ratio fixed
+199 0xc7 step_controller_param_pulse_count_max fixed
+200 0xc8 step_controller_param_subdivision configurable
+201 0xc9 step_controller_param_pulse_trim_en fixed
+202 0xca step_controller_param_trim_action_period fixed
+203 0xcb step_controller_param_extra_trim_pulse fixed
+204 0xcc cmd_int_param_char_cmd_support configurable
+205 0xcd system_id_RL_param_param_uin_startup fixed
+206 0xce system_id_RL_param_param_uin_calibrate fixed
+207 0xcf system_id_RL_param_param_current_stable_err_condition fixed
+208 0xd0 system_id_RL_param_param_current_buff_size fixed
+209 0xd1 system_id_RL_param_param_current_err_size fixed
+210 0xd2 system_id_RL_param_param_prepare_time fixed
+211 0xd3 system_id_RL_param_param_normal_R_range_min fixed
+212 0xd4 system_id_RL_param_param_normal_R_range_max fixed
+213 0xd5 system_id_RL_param_param_normal_L_range_min fixed
+214 0xd6 system_id_RL_param_normal_L_range_max fixed
+215 0xd7 motor_phase_check_param_run_on_startup fixed
+216 0xd8 motor_phase_check_param_motor_resistance_tolerance_standar_percent fixed
+217 0xd9 zazen_param_zazen_en configurable
+218 0xda zazen_param_zazen_trigger_time_s configurable
+219 0xdb zazen_param_zazen_gain_pos_kp fixed
+220 0xdc zazen_param_zazen_gain_spd_kp configurable
+221 0xdd zazen_param_zazen_gain_spd_ki configurable
+222 0xde zazen_param_zazen_gain_cur_kp configurable
+223 0xdf zazen_param_zazen_gain_cur_ki configurable
+224 0xe0 param_flash_key fixed
+225 0xe1 param_flash_checksum fixed
+226 0xe2 stall_pos_err_rad_for_slicer configurable

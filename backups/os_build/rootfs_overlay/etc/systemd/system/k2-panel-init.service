@@ -1,0 +1,12 @@
+[Unit]
+Description=K2 LCD panel init when U-Boot did not do it (FEL test boots)
+After=systemd-modules-load.service
+Before=display-manager.service getty@tty1.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/k2-panel-init
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
