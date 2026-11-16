@@ -21,6 +21,7 @@ def load(kind, name):
     return d
 
 START = """; mainline K2 Plus start (config/printer.cfg macros)
+SET_PRINT_STATS_INFO TOTAL_LAYER=[total_layer_count]
 START_PRINT EXTRUDER_TEMP=[nozzle_temperature_initial_layer] BED_TEMP=[bed_temperature_initial_layer_single] CHAMBER_TEMP=[overall_chamber_temperature]
 M83
 G92 E0
@@ -34,7 +35,8 @@ G92 E0
 G1 Z1 F600"""
 
 m = load('machine', 'Creality K2 Plus 0.6 nozzle')
-m.update({'machine_start_gcode': START, 'machine_end_gcode': 'END_PRINT', 'layer_change_gcode': 'TIMELAPSE_TAKE_FRAME',
+m.update({'machine_start_gcode': START, 'machine_end_gcode': 'END_PRINT', 'layer_change_gcode': 'SET_PRINT_STATS_INFO CURRENT_LAYER={layer_num + 1}
+TIMELAPSE_TAKE_FRAME',
           'change_filament_gcode': '', 'thumbnails': []})
 p = load('process', '0.30mm Standard @Creality K2 Plus 0.6 nozzle')
 # names and compatible_printers stay as shipped: the CLI's compatibility check uses them

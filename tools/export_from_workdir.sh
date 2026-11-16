@@ -25,7 +25,10 @@ FILES=(
   printer_patches/k2_mcu_autorestart.py printer_patches/k2_mcu_blwait.py
   printer_patches/klippy/mcu.py printer_patches/klippy/extras/load_cell_probe.py
   printer_patches/klippy/extras/trigger_analog.py printer_patches/tools/lcmeas.py
+  printer_patches/tools/k2_heatcheck.py
   printer_patches/init.d/klipper_mainline
+  k2ftp/k2ftp.py k2ftp/k2-ftp.service 'k2ftp/lib/**'
+  'updates/*/*.sh' 'updates/*/*.md' 'updates/*/*.conf' 'updates/*/printer.cfg.base'
   'mcu/*'
   k2ai/build_detect.sh k2ai/build_ncnn.sh k2ai/k2-ai.service k2ai/k2ai.example.json
   k2ai/k2ai_guard.py k2ai/src/k2ai_detect.cpp
@@ -52,7 +55,7 @@ for entry in "${FILES[@]}"; do
   matched=0
   for f in $pat; do
     [ -f "$f" ] || continue
-    case "$f" in */__pycache__/*|*.pyc) continue;; esac
+    case "$f" in */__pycache__/*|*.pyc|*/__pycache__) continue;; esac
     d="$DST/${to:-$f}"
     mkdir -p "$(dirname "$d")"
     cp "$f" "$d"; n=$((n + 1)); matched=1

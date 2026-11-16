@@ -131,7 +131,7 @@
  "z_hop_types": "Normal Lift",
  "before_layer_change_gcode": ";BEFORE_LAYER_CHANGE\n;[layer_z]\nG92 E0\n",
  "default_print_profile": "0.24mm Optimal @Creality K2 Plus 0.6 nozzle",
- "machine_start_gcode": "; mainline K2 Plus start (config/printer.cfg macros)\nSTART_PRINT EXTRUDER_TEMP=[nozzle_temperature_initial_layer] BED_TEMP=[bed_temperature_initial_layer_single] CHAMBER_TEMP=[overall_chamber_temperature]\nM83\nG92 E0\nG1 Z3 F600\nG1 X5 Y20 F9000\nG1 Z0.3 F600\nG1 X5 Y170 E18 F1500\nG1 X5.8 Y170 F3000\nG1 X5.8 Y20 E18 F1500\nG92 E0\nG1 Z1 F600",
+ "machine_start_gcode": "; mainline K2 Plus start (config/printer.cfg macros)\nSET_PRINT_STATS_INFO TOTAL_LAYER=[total_layer_count]\nSTART_PRINT EXTRUDER_TEMP=[nozzle_temperature_initial_layer] BED_TEMP=[bed_temperature_initial_layer_single] CHAMBER_TEMP=[overall_chamber_temperature]\nM83\nG92 E0\nG1 Z3 F600\nG1 X5 Y20 F9000\nG1 Z0.3 F600\nG1 X5 Y170 E18 F1500\nG1 X5.8 Y170 F3000\nG1 X5.8 Y20 E18 F1500\nG92 E0\nG1 Z1 F600",
  "machine_end_gcode": "END_PRINT",
  "machine_max_acceleration_travel": [
   "30000",
@@ -144,7 +144,7 @@
  "bed_exclude_area": [
   "0x0"
  ],
- "layer_change_gcode": "TIMELAPSE_TAKE_FRAME",
+ "layer_change_gcode": "SET_PRINT_STATS_INFO CURRENT_LAYER={layer_num + 1}\nTIMELAPSE_TAKE_FRAME",
  "scan_first_layer": "0",
  "nozzle_type": "hardened_steel",
  "auxiliary_fan": "1",
