@@ -1,6 +1,7 @@
 #!/bin/bash
 # K2 Plus update 2026-11-16. Runs ON the printer as root from the unpacked bundle (push.sh does all of it):
-#   sudo bash install.sh                  printer.cfg + read-only FTP + heat-check tool, then klippy restart
+#   sudo bash install.sh                  printer.cfg + read-only FTP + heat-check tool + screen buttons,
+#                                         then klippy (and KlipperScreen) restart
 #   sudo bash install.sh --panel-now      also re-initialise the screen once, right now (green screen test)
 #   sudo bash install.sh --panel-boot     also re-initialise the screen at every boot (after --panel-now worked)
 #   sudo bash install.sh --force-config   install printer.cfg even if the live one is not the expected base
@@ -35,9 +36,10 @@ CFG=$(readlink -f /mnt/UDISK/debian/printer_data/config/printer.cfg)
 say "printer.cfg: $CFG"
 [ -f "$BK/printer.cfg" ] || cp -p "$CFG" "$BK/printer.cfg"
 set +e
-python3 - "$CFG" "$B/printer.cfg.base" "$B/printer.cfg" "$CFG.new" "$FORCE" <<'PY'
+# accepted bases: the 2026-11-13 file (printer.cfg.base) and this update's first release (printer.cfg.base-a)
+python3 - "$CFG" "$B/printer.cfg" "$CFG.new" "$FORCE" "$B"/printer.cfg.base* <<'PY'
 import sys
-live, base, new, out, force = sys.argv[1:]
+live, new, out, force, *bases = sys.argv[1:]
 M = '#*# <---------------------- SAVE_CONFIG'
 def split(p):
     t = open(p).read()
@@ -47,7 +49,7 @@ norm = lambda s: s.rstrip() + '\n'
 lb, block = split(live)
 if norm(lb) == norm(split(new)[0]):
     sys.exit(4)                       # already this update's printer.cfg (second run, e.g. --panel-boot)
-if norm(lb) != norm(split(base)[0]) and force != '1':
+if all(norm(lb) != norm(split(b)[0]) for b in bases) and force != '1':
     sys.exit(3)
 open(out, 'w').write(norm(split(new)[0]) + ('\n' + block if block else ''))
 PY
@@ -99,8 +101,12 @@ install -m 644 "$B/k2ftp/k2-ftp.service" /etc/systemd/system/k2-ftp.service
 systemctl daemon-reload
 systemctl enable -q k2-ftp
 systemctl restart k2-ftp
-sleep 2
-systemctl is-active -q k2-ftp && ss -ltn | grep -q ':21 ' && say "FTP running on port 21" \
+ftp_up=0
+for i in $(seq 1 15); do                 # python start-up takes 2-3 s on this SoC
+  sleep 1
+  systemctl is-active -q k2-ftp && ss -ltn | grep -q ':21 ' && { ftp_up=1; break; }
+done
+[ $ftp_up = 1 ] && say "FTP running on port 21" \
   || { echo "  FTP did not start:"; journalctl -u k2-ftp -n 20 --no-pager; }
 
 # ---- 3. heat-check tool ----
@@ -119,7 +125,36 @@ if [ $PANEL_BOOT = 1 ]; then
   say "screen: panel init at every boot"
 fi
 
-# ---- 5. klippy restart with the new config ----
+# ---- 5. screen buttons (Light, Camera) and no DPMS: KlipperScreen.conf; its auto-saved #~# block is kept ----
+KS=/mnt/UDISK/ks-root/opt/ks/KlipperScreen.conf
+KS_RESTART=0
+if [ -f "$KS" ]; then
+  [ -f "$BK/KlipperScreen.conf" ] || cp -p "$KS" "$BK/KlipperScreen.conf"
+  set +e
+  python3 - "$KS" "$B/KlipperScreen.conf" <<'PY'
+import sys
+live, new = sys.argv[1:]
+t = open(live).read()
+i = t.find('#~# --- Do not edit below this line')
+block = t[i:] if i >= 0 else ''
+nl = chr(10)
+out = open(new).read().rstrip() + nl + (nl + block if block else '')
+if out == t:
+    sys.exit(4)
+open(live, 'w').write(out)
+PY
+  r=$?
+  set -e
+  case $r in
+    0) say "screen: Light + Camera buttons on the main menu, DPMS off"; KS_RESTART=1;;
+    4) say "screen: buttons already in place";;
+    *) echo "  KlipperScreen.conf not updated ($r)";;
+  esac
+else
+  echo "  $KS not found: screen buttons skipped"
+fi
+
+# ---- 6. klippy restart with the new config ----
 if [ $RESTART = 1 ]; then
   say "restarting klippy"
   curl -s -m 10 -X POST "$API/printer/restart" >/dev/null || true
@@ -138,6 +173,9 @@ h = s["heater_generic chamber_heater"]
 print("== klippy ready; chamber heater control %s Kp %s Ki %s Kd %s; light auto-off %s min" % (
     h["control"], h.get("pid_kp"), h.get("pid_ki"), h.get("pid_kd"),
     s["gcode_macro _light_vars"]["variable_auto_off_min"]))'
+  if [ $KS_RESTART = 1 ]; then
+    systemctl restart KlipperScreen && say "KlipperScreen restarted"
+  fi
 else
   echo "klippy is NOT ready:"
   curl -s -m 5 "$API/printer/info" | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"].get("state_message"))' || true

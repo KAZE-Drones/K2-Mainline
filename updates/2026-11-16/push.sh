@@ -12,15 +12,16 @@ T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 D=$T/$N
 mkdir -p "$D/k2ftp"
-cp "$HERE/install.sh" "$HERE/rollback.sh" "$HERE/README.md" "$HERE/printer.cfg.base" \
+cp "$HERE/install.sh" "$HERE/rollback.sh" "$HERE/README.md" "$HERE"/printer.cfg.base* \
    "$HERE/k2-panel-init-every-boot.conf" "$D/"
 cp "$P/config/printer.cfg" "$D/printer.cfg"
+cp "$P/backups/os_build/klipperscreen/KlipperScreen.conf" "$D/KlipperScreen.conf"
 cp "$P/printer_patches/tools/k2_heatcheck.py" "$D/"
 cp -r "$P/k2ftp/k2ftp.py" "$P/k2ftp/k2-ftp.service" "$P/k2ftp/lib" "$D/k2ftp/"
 find "$D" -name __pycache__ -prune -exec rm -rf {} +
 # Linux line endings, whatever the Windows checkout did
 find "$D" -type f \( -name '*.sh' -o -name '*.py' -o -name '*.cfg' -o -name '*.base' -o -name '*.service' \
-  -o -name '*.conf' -o -name '*.md' \) -exec sed -i 's/\r$//' {} +
+  -o -name '*.conf' -o -name '*.md' -o -name 'printer.cfg.base*' \) -exec sed -i 's/\r$//' {} +
 mkdir -p "$P/updates/dist"
 tar czf "$P/updates/dist/$N.tgz" -C "$T" "$N"
 echo "bundle: $P/updates/dist/$N.tgz ($(du -k "$P/updates/dist/$N.tgz" | cut -f1) KB)"

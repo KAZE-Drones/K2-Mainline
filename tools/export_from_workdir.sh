@@ -28,7 +28,7 @@ FILES=(
   printer_patches/tools/k2_heatcheck.py
   printer_patches/init.d/klipper_mainline
   k2ftp/k2ftp.py k2ftp/k2-ftp.service 'k2ftp/lib/**'
-  'updates/*/*.sh' 'updates/*/*.md' 'updates/*/*.conf' 'updates/*/printer.cfg.base'
+  'updates/*/*.sh' 'updates/*/*.md' 'updates/*/*.conf' 'updates/*/printer.cfg.base*'
   'mcu/*'
   k2ai/build_detect.sh k2ai/build_ncnn.sh k2ai/k2-ai.service k2ai/k2ai.example.json
   k2ai/k2ai_guard.py k2ai/src/k2ai_detect.cpp
