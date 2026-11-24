@@ -32,4 +32,5 @@ cp "$W/out/sun8i-t113i-creality-k2.dtb" "$W/out/kernel.config" "$W/out/zImage-dt
 for f in bootA_mainline.img rootfsA_mainline.ext4 qemu_boot.log rootfs_packages.txt; do
   [ -f "$W/out/$f" ] && cp "$W/out/$f" "$HERE/"
 done
-(cd "$HERE" && sha256sum bootA_mainline.img rootfsA_mainline.ext4 2>/dev/null | tee SHA256SUMS)
+# after "kernel" alone the rootfs image does not exist yet
+(cd "$HERE" && sha256sum $(ls bootA_mainline.img rootfsA_mainline.ext4 2>/dev/null) | tee SHA256SUMS)

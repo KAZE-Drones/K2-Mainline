@@ -37,6 +37,11 @@ backups/cfg_extract/
 creality_recovery/
 fw/klipper/
 fw/build/
+# what the install steps create: your backup, Wi-Fi settings and build output
+my-printer/
+dist/
+install/config
+updates/dist/
 # python
 __pycache__/
 *.pyc

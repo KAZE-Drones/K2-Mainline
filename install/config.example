@@ -1,0 +1,11 @@
+# Copy this file to install/config and fill it in:   cp install/config.example install/config
+# install/config stays on your PC. It is never committed.
+
+# The printer's IP address (on the printer screen, under network settings).
+PRINTER_IP=192.168.1.50
+
+# Your Wi-Fi. Leave WIFI_NAME empty if the printer uses the Ethernet port.
+WIFI_NAME=""
+WIFI_PASSWORD=""
+# Two-letter country code, needed for 5 GHz channels.
+WIFI_COUNTRY=US

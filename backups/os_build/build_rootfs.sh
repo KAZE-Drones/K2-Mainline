@@ -95,6 +95,7 @@ systemctl enable systemd-networkd systemd-resolved systemd-timesyncd ssh \
   k2-ssh-hostkeys.service wpa_supplicant@wlan0.service serial-getty@ttyS0.service >/dev/null 2>&1
 systemctl enable klipper-k2.service >/dev/null 2>&1  # proven on the printer 2026-11-12
 systemctl enable k2-panel-init.service >/dev/null 2>&1  # LCD init when U-Boot did not do it
+systemctl enable k2-failsafe.service >/dev/null 2>&1  # no network 8 min after boot -> back to stock (install/4_setup.sh turns it off)
 systemctl enable KlipperScreen.service >/dev/null 2>&1  # runs only if /mnt/UDISK/ks-root exists (build_ks_root.sh)
 systemctl mask systemd-networkd-wait-online.service >/dev/null 2>&1
 rm -f /etc/ssh/ssh_host_*

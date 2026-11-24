@@ -5,6 +5,8 @@
 #   sudo bash install.sh --panel-now      also re-initialise the screen once, right now (green screen test)
 #   sudo bash install.sh --panel-boot     also re-initialise the screen at every boot (after --panel-now worked)
 #   sudo bash install.sh --force-config   install printer.cfg even if the live one is not the expected base
+#   sudo bash install.sh --screen-only    only the printer screen (Move Z buttons, Light, Camera, no DPMS):
+#                                         printer.cfg, FTP and klippy are not touched, whatever the config is
 # Undo everything: sudo bash /mnt/UDISK/k2-updates/k2-update-2026-11-16/rollback.sh
 # Nothing here heats or moves the printer. Refuses to run while printing or paused.
 set -euo pipefail
@@ -13,10 +15,10 @@ N=k2-update-2026-11-16
 U=/mnt/UDISK/k2-updates
 BK=$U/backup-2026-11-16
 API=http://127.0.0.1:7125
-PANEL_NOW=0; PANEL_BOOT=0; FORCE=0
+PANEL_NOW=0; PANEL_BOOT=0; FORCE=0; SCREEN_ONLY=0
 for a in "$@"; do
   case $a in
-    --panel-now) PANEL_NOW=1;; --panel-boot) PANEL_BOOT=1;; --force-config) FORCE=1;;
+    --panel-now) PANEL_NOW=1;; --panel-boot) PANEL_BOOT=1;; --force-config) FORCE=1;; --screen-only) SCREEN_ONLY=1;;
     *) echo "unknown option $a"; exit 2;;
   esac
 done
@@ -30,6 +32,9 @@ say "printer state: $state"
 mkdir -p "$U" "$BK"
 # keep the bundle on UDISK, so rollback.sh is there after /tmp is cleared
 [ "$B" = "$U/$N" ] || { rm -rf "${U:?}/$N"; cp -r "$B" "$U/$N"; }
+
+RESTART=0; NEWPW=; D=/mnt/UDISK/k2ftp
+if [ $SCREEN_ONLY = 0 ]; then
 
 # ---- 1. printer.cfg (the SAVE_CONFIG block of the live file is kept) ----
 CFG=$(readlink -f /mnt/UDISK/debian/printer_data/config/printer.cfg)
@@ -125,7 +130,9 @@ if [ $PANEL_BOOT = 1 ]; then
   say "screen: panel init at every boot"
 fi
 
-# ---- 5. screen buttons (Light, Camera) and no DPMS: KlipperScreen.conf; its auto-saved #~# block is kept ----
+fi  # end of the part --screen-only skips
+
+# ---- 5. screen buttons (Move Z, Light, Camera) and no DPMS: KlipperScreen.conf; its auto-saved #~# block is kept ----
 KS=/mnt/UDISK/ks-root/opt/ks/KlipperScreen.conf
 KS_RESTART=0
 if [ -f "$KS" ]; then
@@ -146,12 +153,18 @@ PY
   r=$?
   set -e
   case $r in
-    0) say "screen: Light + Camera buttons on the main menu, DPMS off"; KS_RESTART=1;;
+    0) say "screen: Move Z buttons swapped, Light + Camera on the main menu, DPMS off"; KS_RESTART=1;;
     4) say "screen: buttons already in place";;
     *) echo "  KlipperScreen.conf not updated ($r)";;
   esac
 else
   echo "  $KS not found: screen buttons skipped"
+fi
+
+if [ $SCREEN_ONLY = 1 ]; then
+  [ $KS_RESTART = 1 ] && systemctl restart KlipperScreen && say "KlipperScreen restarted"
+  say "done (screen only)"
+  exit 0
 fi
 
 # ---- 6. klippy restart with the new config ----

@@ -11,7 +11,7 @@
 | Screen | `--panel-now` re-sends the panel init once; `--panel-boot` does it at every boot | Green screen after warm reboots / FEL. |
 | Heat check | `k2_heatcheck.py`: bed 100 + chamber 50 for 20 min, logs power and temperature, prints how steady | Confirms the chamber PID on the real printer. Heats: only with GO. |
 | Slicer (PC side) | `SET_PRINT_STATS_INFO` total and current layer | Layer count in Mainsail and dashboards. Re-slice to get it. |
-| Printer screen | KlipperScreen main menu gets **Light** (`LIGHT_TOGGLE`) and **Camera** (live view, tap to close); `use_dpms: False` | Light and camera from the printer itself. DPMS stops the panel's pixel clock, and the screen was found green after idle nights (a power-off with the switch clears it). The screen still blanks after an hour, with a black screensaver. |
+| Printer screen | KlipperScreen main menu gets **Light** (`LIGHT_TOGGLE`) and **Camera** (live view, tap to close); `use_dpms: False`; `invert_z: True` (top Z button on the Move screen raises the bed) | Light and camera from the printer itself. DPMS stops the panel's pixel clock, and the screen was found green after idle nights (a power-off with the switch clears it). The screen still blanks after an hour, with a black screensaver. |
 
 Bed PID is unchanged (stock values); the heat check shows whether it needs `PID_CALIBRATE HEATER=heater_bed TARGET=100`.
 

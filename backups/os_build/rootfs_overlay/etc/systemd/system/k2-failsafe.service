@@ -1,0 +1,10 @@
+[Unit]
+Description=K2 first-boot log and no-network fallback to the stock slot
+After=local-fs.target
+
+[Service]
+Type=simple
+ExecStart=/bin/sh /usr/local/sbin/k2-failsafe.sh
+
+[Install]
+WantedBy=multi-user.target
