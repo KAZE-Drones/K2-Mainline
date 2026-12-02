@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/img/k2-mainline.png" alt="K2 Mainline by KAZE Drones" width="560"></p>
+
 <h1 align="center">K2 Mainline</h1>
 
 <p align="center">
@@ -6,9 +8,11 @@
 </p>
 
 <p align="center">
+  <a href="#connect-your-pc-and-the-printer">Connect</a> ·
   <a href="#install">Install</a> ·
   <a href="#before-your-first-print">First print</a> ·
   <a href="#using-the-printer">Daily use</a> ·
+  <a href="#custom-boot-logo">Boot logo</a> ·
   <a href="#troubleshooting">Troubleshooting</a> ·
   <a href="#go-back-to-crealitys-firmware">Go back</a> ·
   <a href="docs/HOW_IT_WORKS.md">How it works</a>
@@ -55,7 +59,7 @@ The full list, with known limits, is in [STATUS.md](STATUS.md).
 
 ## How the install works
 
-Your PC does the work. It talks to the printer over your network with SSH.
+Your PC does the work. It talks to the printer over your home network. No cable goes between them.
 
 ```mermaid
 flowchart LR
@@ -81,15 +85,60 @@ Nothing heats or moves during the four steps.
 ## What you need
 
 - [ ] A **K2 Plus** on Creality's firmware, switched on and idle. The original printer was on firmware 1.1.7.0.
-- [ ] **Root access turned on.** On the printer screen, open the settings and turn on **Root account**. The
-      screen shows a password. You will type it once, in step 1.
-- [ ] The printer's **IP address**, from its network settings on the screen.
+- [ ] **Root access turned on** and the printer's **IP address**. Both come from the printer screen; the next
+      section shows where.
 - [ ] A PC on the **same network**, running **Linux** or **Windows with WSL**, with about **25 GB free**.
 - [ ] Your **Wi-Fi name and password**, unless the printer is on Ethernet. The installer handles a normal
       home network with a password of 8 to 63 characters. Enterprise (username and password) Wi-Fi is not
       supported by the installer.
 - [ ] **2 GB free on the printer.** Delete old prints and timelapses if it is full.
 - [ ] A spool on the **side holder**, not in the CFS, for the first print.
+
+## Connect your PC and the printer
+
+**There is no cable between the PC and the printer.** Both only need to be on the same home network, which
+means connected to the same router. Everything in this guide travels over that network.
+
+```mermaid
+flowchart LR
+    PC["Your PC<br>Wi-Fi or network cable"] --- R(("Your router"))
+    R --- P["K2 Plus<br>Wi-Fi, or a network cable<br>in the port on the back"]
+```
+
+1. **Put the printer on your network.** If you set it up with Creality's app or screen, it is already on your
+   Wi-Fi. For a wired connection, run a network cable from the RJ45 port on the back of the printer to your
+   router.
+2. **Put the PC on the same network.** Use your normal Wi-Fi or a cable to the same router. A guest Wi-Fi
+   network will not work, because guest networks keep devices apart.
+3. **Find the printer's IP address.** On the printer screen tap the gear icon (**Settings**), then
+   **Network**. The address is shown under your network's name. It looks like `192.168.1.50`. Write it down.
+4. **Turn on root access.** On the printer screen go to **Settings**, scroll down and tap
+   **Root account information**. Read the notice, tick the box, wait 30 seconds and confirm. The screen then
+   shows the user name `root` and a **password**. Write the password down. You type it once, in step 1.
+5. **Check that the PC can reach the printer.** Open this address in a browser on the PC, with your printer's
+   numbers in place of `PRINTER_IP`:
+
+   ```text
+   http://PRINTER_IP:4408
+   ```
+
+   Creality's web page (Fluidd) should appear. If it does, the connection works. If it does not, the PC and
+   the printer are not on the same network, or the address is wrong.
+
+> [!TIP]
+> In your router's settings, reserve the printer's address (often called "DHCP reservation" or "static
+> lease") so it stays the same. The install scripts and your slicer both use this address.
+
+### How to run the commands in this guide
+
+- **Where:** in a terminal on the PC. On Windows that is the **Ubuntu** app from the Start menu, after the
+  setup below. On Linux it is your normal terminal. Nothing is typed on the printer.
+- **How:** copy one grey box at a time, paste it into the terminal and press **Enter**. In the Ubuntu window
+  on Windows, right-click pastes.
+- **`PRINTER_IP`:** wherever a command shows `PRINTER_IP`, type your printer's address instead, for example
+  `192.168.1.50`.
+- **Passwords:** nothing appears on screen while you type a password. That is normal. Type it and press
+  Enter.
 
 ## Install
 
@@ -301,6 +350,23 @@ Stay next to the printer for these, with your hand near the power switch.
 
 ## Using the printer
 
+### Ways to connect after the install
+
+| You want to | Use | How |
+|---|---|---|
+| Watch and control the printer | A web browser on any PC or phone on your network | Open `http://PRINTER_IP`. This is Mainsail: temperatures, cameras, start and stop prints. |
+| Start a print by hand | Mainsail | Slice in OrcaSlicer, export the G-code file, drag it onto the Mainsail page, then click the file and choose **Print**. |
+| Send prints straight from the slicer | OrcaSlicer | Click the Wi-Fi icon next to the printer's name. Host type **Octo/Klipper**, hostname `PRINTER_IP`, API key empty. Click **Test**, then use **Print** after slicing. |
+| Type commands | Mainsail's **Console** page | Type a command such as `G28` or `BELT_CHECK` and press Enter. |
+| Change the configuration | Mainsail's **Machine** page | Click `printer.cfg`, edit, then **Save & Restart**. |
+| Download prints, timelapses and logs | An FTP program such as FileZilla, or `ftp://PRINTER_IP` in Windows Explorer's address bar | Host `PRINTER_IP`, port 21, user `k2`, the FTP password from step 4. You can download, not upload. |
+| Log in to the printer's Linux system | The same terminal you installed from | `ssh -i ~/.ssh/k2_printer_ed25519 k2@PRINTER_IP`. There is no password: the key file on your PC is the login. Keep a copy of it. |
+| Use the printer without a PC | The printer's own touchscreen | Home, move, heat, load filament and start files that are already on the printer. |
+
+The printer never needs a USB cable to a PC. The Micro USB port inside is only for Creality's recovery tool.
+
+### On the printer's screen and in the browser
+
 | What | Where |
 |---|---|
 | Web interface | `http://PRINTER_IP` |
@@ -354,6 +420,79 @@ Undo an update:
 
 ```bash
 ssh -i ~/.ssh/k2_printer_ed25519 k2@PRINTER_IP "sudo bash /mnt/UDISK/k2-updates/k2-update-2026-11-16/rollback.sh"
+```
+
+## Custom boot logo
+
+The boot logo is the picture the printer shows for the first seconds after power-on. The install leaves
+Creality's logo in place. You can replace it with the K2 Mainline logo or with your own picture.
+
+<p align="center"><img src="docs/img/k2-mainline.png" alt="The K2 Mainline boot logo" width="400"></p>
+
+> [!WARNING]
+> `install_bootlogo.sh` has not been run on a printer yet. On the original printer the logo was replaced by
+> hand. The script checks the partition and both files before it writes anything, keeps the old logo, and
+> only replaces that one file. The logo belongs to the bootloader, so it also shows if you go back to
+> Creality's system.
+
+### 1. Draw your picture
+
+- Make a **PNG, 800 pixels wide and 480 pixels high**, the way you see the screen (landscape).
+- Any drawing program works. Keep text and logos about 20 pixels away from the edges.
+- Use only artwork you are allowed to use.
+
+To use the K2 Mainline logo instead, skip to step 3 and use `backups/bootlogo/bootlogo_k2mainline.bmp`.
+
+### 2. Convert it
+
+On the PC, in the project folder:
+
+```bash
+sudo apt install -y python3-pil
+```
+
+```bash
+python3 backups/bootlogo/make_bootlogo.py mylogo.png bootlogo.bmp --full
+```
+
+This writes two files:
+
+| File | What it is |
+|---|---|
+| `bootlogo.bmp` | The logo in the bootloader's format. It looks turned on its side when you open it. That is correct: the screen is mounted sideways. |
+| `bootlogo_upright.png` | A preview of how it will look on the printer. Check this one. |
+
+If your picture is not 800 x 480, it is scaled to fit and the rest is filled with a background colour. Choose
+the colour with `--bg`, for example `--bg ffffff` for white. Without `--full`, the script treats the picture
+as a logo: it crops it, scales it and centres it on a black screen.
+
+### 3. Put it on the printer
+
+Copy the logo and the installer to the printer:
+
+```bash
+scp -i ~/.ssh/k2_printer_ed25519 bootlogo.bmp backups/bootlogo/install_bootlogo.sh k2@PRINTER_IP:/tmp/
+```
+
+Install it:
+
+```bash
+ssh -i ~/.ssh/k2_printer_ed25519 k2@PRINTER_IP "sudo sh /tmp/install_bootlogo.sh /tmp/bootlogo.bmp"
+```
+
+It ends with `Boot logo installed`. Switch the printer off and on to see it. If it says `STOPPED`, nothing
+was changed, and the line says why.
+
+### Put the old logo back
+
+The first install keeps the old logo on the printer. To restore it:
+
+```bash
+scp -i ~/.ssh/k2_printer_ed25519 backups/bootlogo/install_bootlogo.sh k2@PRINTER_IP:/tmp/
+```
+
+```bash
+ssh -i ~/.ssh/k2_printer_ed25519 k2@PRINTER_IP "sudo sh /tmp/install_bootlogo.sh --restore"
 ```
 
 ## Troubleshooting
@@ -486,5 +625,6 @@ Built on [Klipper](https://github.com/Klipper3d/klipper), [Moonraker](https://gi
 [moonraker-timelapse](https://github.com/mainsail-crew/moonraker-timelapse) and Creality's published
 [K2 Series Klipper source](https://github.com/CrealityOfficial/K2_Series_Klipper).
 
-This project is not affiliated with or endorsed by Creality. Made by KAZE Drones Inc. The KAZE Drones name and
+The Klipper logo belongs to the Klipper project. This project is not affiliated with or endorsed by Creality
+or the Klipper project. Made by KAZE Drones Inc. The KAZE Drones name and
 logo are trademarks of KAZE Drones Inc. and are not covered by these licences.

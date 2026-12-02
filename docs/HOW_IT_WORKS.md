@@ -43,7 +43,7 @@ cam fix) is in slot A. Open: kernel updates by kexec, A/B OS updates, Moonraker'
 | `stock/` | Scripts used against the stock OS: recon, bus sniffer, firmware packer, bootloader flash helpers, restore |
 | `slicer/` | Flattened slicer profiles for the mainline macros (START_PRINT with chamber temperature, a timelapse frame per layer) |
 | `klipperscreen/` | KlipperScreen extras: Wi-Fi tab back end for wpa_supplicant and its installer, ffmpeg in the KlipperScreen chroot, moonraker-timelapse installer |
-| `backups/bootlogo/` | Boot logo: `make_bootlogo.py` turns a PDF/PNG into the 480×800 BMP the bootloader shows. No logo image is included; the install leaves Creality's boot logo in place |
+| `backups/bootlogo/` | Boot logo: `make_bootlogo.py` turns a PDF/PNG into the 480×800 BMP the bootloader shows. `bootlogo_k2mainline.bmp` is the project logo in that format. `install_bootlogo.sh` puts a logo on the printer (see the README). The install itself leaves Creality's boot logo in place |
 | `PORT_NOTES.md`, `HOST_PORT.md` | The port plan and hardware notes |
 | `tools/export_from_workdir.sh` | How this repo is filled from the working folder: an allowlist, plus a secret scan |
 

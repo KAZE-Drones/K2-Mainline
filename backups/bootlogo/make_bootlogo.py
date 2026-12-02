@@ -5,7 +5,15 @@ Format the bootloader expects (read from the stock file, bootlogo_stock.bmp):
 The panel is mounted sideways (the kernel console uses fbcon=rotate:1), so the picture is drawn
 upright at 800 x 480 and turned 90 degrees clockwise into the 480 x 800 file.
 
-  py -3 make_bootlogo.py <logo.pdf|png> [out.bmp]
+  python3 make_bootlogo.py <logo.pdf|png> [out.bmp]
+      a logo on a black screen: the picture is cropped to the logo, scaled and centred
+  python3 make_bootlogo.py <picture.png> [out.bmp] --full [--bg RRGGBB]
+      a finished full-screen picture, best drawn at 800 x 480: scaled to fit the screen, and any
+      space left over is filled with --bg (default: the picture's top-left pixel)
+
+Also writes <out>_upright.png, the picture as it will look on the screen. Needs Pillow
+(sudo apt install python3-pil); a PDF also needs PyMuPDF. Put the result on the printer with
+install_bootlogo.sh.
 """
 import struct
 import sys
@@ -38,12 +46,27 @@ def logo_box(img):
 
 
 def main():
-    src = sys.argv[1]
-    out = sys.argv[2] if len(sys.argv) > 2 else 'bootlogo.bmp'
-    logo = logo_box(load(src))
-    scale = min(W * FILL / logo.width, H * 0.80 / logo.height)
+    args = sys.argv[1:]
+    full = '--full' in args
+    bg = None
+    if '--bg' in args:
+        v = args[args.index('--bg') + 1].lstrip('#')
+        bg = tuple(int(v[i:i + 2], 16) for i in (0, 2, 4))
+        del args[args.index('--bg'):args.index('--bg') + 2]
+    args = [a for a in args if a != '--full']
+    if not args:
+        raise SystemExit(__doc__)
+    src = args[0]
+    out = args[1] if len(args) > 1 else 'bootlogo.bmp'
+    if full:
+        logo = load(src)
+        scale = min(W / logo.width, H / logo.height)
+        canvas = Image.new('RGB', (W, H), bg or logo.getpixel((0, 0)))
+    else:
+        logo = logo_box(load(src))
+        scale = min(W * FILL / logo.width, H * 0.80 / logo.height)
+        canvas = Image.new('RGB', (W, H), bg or (0, 0, 0))
     logo = logo.resize((round(logo.width * scale), round(logo.height * scale)), Image.LANCZOS)
-    canvas = Image.new('RGB', (W, H), (0, 0, 0))
     canvas.paste(logo, ((W - logo.width) // 2, (H - logo.height) // 2))
     canvas.save(out.rsplit('.', 1)[0] + '_upright.png')
     panel = canvas.transpose(Image.Transpose.ROTATE_270)     # 90 degrees clockwise -> 480 x 800

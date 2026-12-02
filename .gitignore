@@ -27,6 +27,7 @@ recon*.txt
 *.jpg
 *.jpeg
 *.png
+!docs/img/*.png
 k2ai.json
 wpa_supplicant*.conf.real
 # work-folder trees that never belong here
