@@ -37,13 +37,13 @@ cam fix) is in slot A. Open: kernel updates by kexec, A/B OS updates, Moonraker'
 | `fw/klipper-29d4ec2-k2.patch` | The MCU firmware changes, as one patch on upstream Klipper `29d4ec2`: Creality bootloader header, 0x3000 start address, transparent UART |
 | `mcu/` | MCU build configs (main, main behind the bootloader, toolhead) and the transparent-UART sources |
 | `k2fw/` | `k2-fw`: update the main MCU, toolhead MCU and RS485 boards from the printer itself through Creality's bootloaders (no ST-Link, no cables). Creality's `mcu_util*` tools are not included; copy them from your printer's stock firmware |
-| `k2ai/` | On-printer print-failure watcher: `k2ai-detect` (ncnn YOLOv5n, cross-built), `k2ai_guard.py` (pause and phone alert), service unit, config template. The models are not included (Creality's); copy them from the stock OS `/usr/lib/yolov5` |
+| `k2ai/` | On-printer print-failure watcher: `k2ai-detect` (ncnn YOLOv5n, cross-built), `k2ai_guard.py` (pause and phone alert), service unit, config template. **Optional and not installed by the four install steps**: build it with `build_ncnn.sh` and `build_detect.sh` (the commands are in their headers) and copy it to `/mnt/UDISK/k2ai` by hand. The models are not included (Creality's); copy them from the stock OS `/usr/lib/yolov5` |
 | `backups/os_build/` | Host OS build: kernel config and patch, device tree, Debian rootfs build, rootfs overlay, KlipperScreen chroot, bring-up scripts (Moonraker, Mainsail, cameras), FEL tools. Start at `OS_BUILD.md` |
 | `backups/*.md` | Reverse-engineering notes: motor board protocol, belt tensioner, MCU bootloader, OS extract, recovery |
 | `stock/` | Scripts used against the stock OS: recon, bus sniffer, firmware packer, bootloader flash helpers, restore |
 | `slicer/` | Flattened slicer profiles for the mainline macros (START_PRINT with chamber temperature, a timelapse frame per layer) |
 | `klipperscreen/` | KlipperScreen extras: Wi-Fi tab back end for wpa_supplicant and its installer, ffmpeg in the KlipperScreen chroot, moonraker-timelapse installer |
-| `backups/bootlogo/` | Boot logo: `make_bootlogo.py` turns a PDF/PNG into the 480×800 BMP the bootloader shows |
+| `backups/bootlogo/` | Boot logo: `make_bootlogo.py` turns a PDF/PNG into the 480×800 BMP the bootloader shows. No logo image is included; the install leaves Creality's boot logo in place |
 | `PORT_NOTES.md`, `HOST_PORT.md` | The port plan and hardware notes |
 | `tools/export_from_workdir.sh` | How this repo is filled from the working folder: an allowlist, plus a secret scan |
 

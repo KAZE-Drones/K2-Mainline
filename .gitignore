@@ -42,6 +42,8 @@ my-printer/
 dist/
 install/config
 updates/dist/
+# written next to the build scripts by backups/os_build/build.sh
+backups/os_build/SHA256SUMS
 # python
 __pycache__/
 *.pyc

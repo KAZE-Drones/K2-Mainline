@@ -6,9 +6,9 @@
 # service configuration. It is NOT a board test: no T113 peripheral is involved.
 set -euo pipefail
 W=/w; SRC=/src; T=$W/qemu; LOG=$W/out/qemu_boot.log
-rm -rf $T; mkdir -p $T/udisk/klipper-mainline/klippy $T/udisk/klipper-mainline/config
+rm -rf $T; mkdir -p $T/udisk/klipper-mainline/klippy-glibc $T/udisk/klipper-mainline/config
 # stand-in for /mnt/UDISK/klipper-mainline: imports what klippy imports, then exits
-cat > $T/udisk/klipper-mainline/klippy/klippy.py <<'EOF'
+cat > $T/udisk/klipper-mainline/klippy-glibc/klippy.py <<'EOF'
 import sys, cffi, greenlet, jinja2, serial, markupsafe
 import numpy
 print("FAKE-KLIPPY OK python", sys.version.split()[0], "cffi", cffi.__version__,

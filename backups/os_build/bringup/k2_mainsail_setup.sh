@@ -6,13 +6,17 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 for f in k2-cam@.service k2-cam-nozzle.default k2-cam-chamber.default; do
   [ -f "$HERE/$f" ] || { echo "missing $HERE/$f (copy bringup/ next to this script)"; exit 1; }
 done
+# The Mainsail release that was current when the port was installed. MAINSAIL_VERSION=latest for the newest.
+MAINSAIL_VERSION=${MAINSAIL_VERSION:-v2.19.0}
 D=/mnt/UDISK/debian
 C=/mnt/UDISK/debian/printer_data/config/moonraker.conf
 sed -i '/^enable_inotify_warnings:/d; /^  \*:\/\/192\.168\.1\.\*$/d' $C
 mkdir -p /mnt/UDISK/klipper-mainline/docs
 export TMPDIR=$D/tmp
 if [ ! -f $D/mainsail/index.html ]; then
-  curl -fsSL https://github.com/mainsail-crew/mainsail/releases/latest/download/mainsail.zip -o $TMPDIR/mainsail.zip
+  if [ "$MAINSAIL_VERSION" = latest ]; then U=https://github.com/mainsail-crew/mainsail/releases/latest/download/mainsail.zip
+  else U=https://github.com/mainsail-crew/mainsail/releases/download/$MAINSAIL_VERSION/mainsail.zip; fi
+  curl -fsSL "$U" -o $TMPDIR/mainsail.zip
   rm -rf $D/mainsail.new && mkdir -p $D/mainsail.new && unzip -q $TMPDIR/mainsail.zip -d $D/mainsail.new && rm $TMPDIR/mainsail.zip
   rm -rf $D/mainsail && mv $D/mainsail.new $D/mainsail
 fi

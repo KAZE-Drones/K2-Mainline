@@ -2,11 +2,13 @@
 # Install moonraker-timelapse (mainsail-crew) for the K2 mainline Moonraker. Run as root on the printer
 # after ks_add_ffmpeg.sh (ffmpeg launcher /mnt/UDISK/k2tl/ffmpeg). Idempotent.
 set -eu
+# moonraker-timelapse main as of the install on the original printer. TIMELAPSE_REF=main for the newest.
+TIMELAPSE_REF=${TIMELAPSE_REF:-c7fff11e542b95e0e15b8bb1443cea8159ac0274}
 D=/mnt/UDISK/debian
 T=$D/moonraker-timelapse
 export TMPDIR=$D/tmp
 if [ ! -f $T/component/timelapse.py ]; then
-  curl -fsSL https://github.com/mainsail-crew/moonraker-timelapse/archive/refs/heads/main.tar.gz -o $TMPDIR/tl.tgz
+  curl -fsSL https://github.com/mainsail-crew/moonraker-timelapse/archive/$TIMELAPSE_REF.tar.gz -o $TMPDIR/tl.tgz
   mkdir -p $T && tar xzf $TMPDIR/tl.tgz -C $T --strip-components=1 && rm $TMPDIR/tl.tgz
 fi
 ls $T/component $T/klipper_macro

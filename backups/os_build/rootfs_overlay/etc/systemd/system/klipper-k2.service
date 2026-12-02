@@ -2,9 +2,9 @@
 #   systemctl enable --now klipper-k2
 # Settings: /etc/default/klipper-k2
 [Unit]
-Description=Mainline Klipper (klippy) from /mnt/UDISK/klipper-mainline
+Description=Mainline Klipper (klippy) from /mnt/UDISK/klipper-mainline/klippy-glibc
 RequiresMountsFor=/mnt/UDISK
-ConditionPathExists=/mnt/UDISK/klipper-mainline/klippy/klippy.py
+ConditionPathExists=/mnt/UDISK/klipper-mainline/klippy-glibc/klippy.py
 After=systemd-udev-settle.service
 
 [Service]
@@ -14,7 +14,7 @@ Environment=KLIPPER_CONFIG=/mnt/UDISK/debian/printer_data/config/printer.cfg
 Environment=KLIPPER_LOG=/mnt/UDISK/klipper-mainline/logs/klippy.log
 Environment=KLIPPER_API_SOCKET=/tmp/klippy_uds
 EnvironmentFile=-/etc/default/klipper-k2
-ExecStart=/usr/bin/python3 /mnt/UDISK/klipper-mainline/klippy/klippy.py ${KLIPPER_CONFIG} -l ${KLIPPER_LOG} -a ${KLIPPER_API_SOCKET}
+ExecStart=/usr/bin/python3 /mnt/UDISK/klipper-mainline/klippy-glibc/klippy.py ${KLIPPER_CONFIG} -l ${KLIPPER_LOG} -a ${KLIPPER_API_SOCKET}
 # No automatic restart: a crashed motion host should stay down until looked at.
 Restart=no
 Nice=-5

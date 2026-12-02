@@ -1,11 +1,13 @@
 #!/bin/sh
 # Moonraker on the K2 mainline Debian, everything big on UDISK. Run as root on the printer.
 set -eu
+# Moonraker master as of the install on the original printer (2026-11-12). MOONRAKER_REF=master for the newest.
+MOONRAKER_REF=${MOONRAKER_REF:-a174710f5de5e4d4689d45c8c92c9dfadf738565}
 D=/mnt/UDISK/debian
 P=$D/printer_data
 export TMPDIR=$D/tmp; mkdir -p $TMPDIR
 if [ ! -d $D/moonraker/moonraker ]; then
-  curl -fsSL https://github.com/Arksine/moonraker/archive/refs/heads/master.tar.gz -o $TMPDIR/mr.tgz
+  curl -fsSL https://github.com/Arksine/moonraker/archive/$MOONRAKER_REF.tar.gz -o $TMPDIR/mr.tgz
   mkdir -p $D/moonraker && tar xzf $TMPDIR/mr.tgz -C $D/moonraker --strip-components=1 && rm $TMPDIR/mr.tgz
 fi
 mkdir -p $P/logs $P/database $P/comms $P/certs $P/misc $P/systemd

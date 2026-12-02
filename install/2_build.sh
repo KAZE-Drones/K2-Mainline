@@ -9,7 +9,7 @@ export W=${W:-$HOME/k2os}
 
 for t in docker git python3; do command -v $t >/dev/null || die "$t is not installed"; done
 docker info >/dev/null 2>&1 || die "Docker is not running"
-case "$ROOT" in /mnt/[a-z]/*) die "clone this repo inside Linux (for example ~/K2-Klipper-and-Debian), not on a Windows drive";; esac
+case "$ROOT" in /mnt/[a-z]/*) die "clone this repo inside Linux (for example ~/K2-Mainline), not on a Windows drive";; esac
 E=$ROOT/backups/os_extract
 for f in vendor_d2a000.dtb wifi/fw_bcm43456c5_ag.bin wifi/nvram_ap6256.txt; do
   [ -s "$E/$f" ] || die "$f is missing. Run step 1 first."

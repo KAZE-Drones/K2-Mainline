@@ -262,6 +262,9 @@ class Section:
     def getint(self, k, d=None, minval=None, maxval=None):
         return int(self.s.get(k, d))
 
+    def getfloat(self, k, d=None, minval=None, maxval=None):
+        return float(self.s.get(k, d))
+
     def getboolean(self, k, d=None):
         v = self.s.get(k, d)
         return v if isinstance(v, bool) else str(v).strip().lower() in ('1', 'true', 'yes')
