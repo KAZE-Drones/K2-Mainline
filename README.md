@@ -625,6 +625,5 @@ Built on [Klipper](https://github.com/Klipper3d/klipper), [Moonraker](https://gi
 [moonraker-timelapse](https://github.com/mainsail-crew/moonraker-timelapse) and Creality's published
 [K2 Series Klipper source](https://github.com/CrealityOfficial/K2_Series_Klipper).
 
-The Klipper logo belongs to the Klipper project. This project is not affiliated with or endorsed by Creality
-or the Klipper project. Made by KAZE Drones Inc. The KAZE Drones name and
+This project is not affiliated with or endorsed by Creality or the Klipper project. Made by KAZE Drones Inc. The KAZE Drones name and
 logo are trademarks of KAZE Drones Inc. and are not covered by these licences.
