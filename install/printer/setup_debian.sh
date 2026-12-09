@@ -76,6 +76,8 @@ tar xzf $R/KlipperScreen.tgz -C $KS/opt
 chown -R root:root $KS/opt/KlipperScreen
 [ -f $KS/opt/ks/KlipperScreen.conf ] || install -m 644 $REPO/backups/os_build/klipperscreen/KlipperScreen.conf $KS/opt/ks/KlipperScreen.conf
 install -m 755 $REPO/backups/os_build/klipperscreen/start-x.sh $KS/opt/ks/start-x.sh
+# No "Screen DPMS" switch in the screen's Settings: DPMS leaves the panel green (DISPLAY.md 4.2b)
+sh $REPO/klipperscreen/ks_no_dpms.sh
 sh $REPO/backups/os_build/klipperscreen/ks_add_mpv.sh
 sh $REPO/klipperscreen/ks_add_ffmpeg.sh
 # Wi-Fi tab on the screen. Not needed on an Ethernet-only printer, so a failure here does not stop the install.
