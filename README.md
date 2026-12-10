@@ -444,8 +444,11 @@ ssh -i ~/.ssh/k2_printer_ed25519 k2@PRINTER_IP "sudo bash /mnt/UDISK/k2install/r
 `printer.cfg` is replaced whole. Anything that only your printer has (an add-on macro pack, your own
 macros or overrides) goes in `config/local/*.cfg` next to it: that folder is read last and is never
 touched by an update. If your `printer.cfg` has sections or includes the repo's does not, the script
-lists them and changes nothing. Move them into `config/local/`, or add `--force` to drop them. Every
-replaced file is backed up in `/mnt/UDISK/k2-updates/backup-<date>/`.
+lists them and changes nothing. Move them into `config/local/`, or add `--force` to drop them.
+To run your own G-code after a filament load or unload, define `[gcode_macro _AFTER_LOAD]` or
+`[gcode_macro _AFTER_UNLOAD]` in `config/local/` instead of copying the repo's load/unload macros: a copied
+macro hides every later repo change to it. Every replaced file is backed up in
+`/mnt/UDISK/k2-updates/backup-<date>/`.
 
 ## Custom boot logo
 
