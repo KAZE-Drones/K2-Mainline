@@ -15,6 +15,7 @@ die() { printf '\nSTOPPED: %s\n' "$*" >&2; exit 1; }
 WIFI_NAME=${WIFI_NAME:-}
 WIFI_PASSWORD=${WIFI_PASSWORD:-}
 WIFI_COUNTRY=${WIFI_COUNTRY:-US}
+TIMEZONE=${TIMEZONE:-UTC}
 
 KEY=${K2_KEY:-$HOME/.ssh/k2_printer_ed25519}
 mkdir -p "$MY" "$(dirname "$KEY")"

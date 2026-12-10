@@ -62,7 +62,7 @@ G=$W/klippy-out/klippy-glibc
 rm -rf "$W/klippy-out"; mkdir -p "$W/klippy-out"
 git -C "$K" archive "$KLIPPER_COMMIT" klippy | tar x -C "$W/klippy-out"
 mv "$W/klippy-out/klippy" "$G"
-cp "$ROOT"/klippy/extras/k2_motor.py "$ROOT"/klippy/extras/k2_belt.py "$G/extras/"
+cp "$ROOT"/klippy/extras/k2_motor.py "$ROOT"/klippy/extras/k2_belt.py "$ROOT"/klippy/extras/k2_keepout.py "$G/extras/"
 cp "$ROOT/printer_patches/klippy/mcu.py" "$G/mcu.py"
 cp "$ROOT"/printer_patches/klippy/extras/*.py "$G/extras/"
 python3 "$ROOT/printer_patches/k2_mcu_blwait.py" "$G/mcu.py"

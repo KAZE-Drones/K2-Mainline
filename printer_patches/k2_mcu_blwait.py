@@ -3,8 +3,24 @@
 import sys
 p = sys.argv[1]
 s = open(p).read()
+RESET_OLD = '    def _restart_via_command(self):\n        if ((self._reset_cmd is None and self._config_reset_cmd is None)\n            or not self._clocksync.is_active()):\n            logging.info("Unable to issue reset command on MCU \'%s\'",\n                         self._name)\n            return\n'
+RESET_NEW = '    def _restart_via_command(self):\n        if ((self._reset_cmd is None and self._config_reset_cmd is None)\n            or not self._clocksync.is_active()):\n            age = k2_reset_age()\n            if age is not None:\n                # K2: a FIRMWARE_RESTART while klippy still waits out the bootloader window after\n                # the previous reset (2026-12-10: a second tap on the screen 13 s after the first).\n                # The MCU was reset moments ago and is starting: nothing to do, the next start\n                # connects once the window is over.\n                logging.info("K2: MCU \'%s\' was reset %.1f s ago and is still starting:"\n                             " no second reset needed", self._name, age)\n                return\n            logging.info("Unable to issue reset command on MCU \'%s\'",\n                         self._name)\n            return\n'
+RESET_HELPER = 'def k2_reset_age(window=16.5):\n    """Seconds since klippy last reset an MCU, if that is within the bootloader window."""\n    try:\n        with open(K2_RESET_STAMP) as f:\n            age = time.time() - float(f.read())\n    except (OSError, ValueError):\n        return None\n    return age if 0. <= age <= window else None\n'
+def reset_age_step(s):
+    # K2 (2026-12-10): FIRMWARE_RESTART during the bootloader window logs why no reset is sent
+    if 'k2_reset_age' in s:
+        return s
+    assert s.count(RESET_OLD) == 1
+    s = s.replace(RESET_OLD, RESET_NEW)
+    a = 'def k2_wait_for_bootloader('
+    return s.replace(a, RESET_HELPER + a, 1)
 if 'k2_wait_for_bootloader' in s:
-    print('already patched', p); sys.exit(0)
+    s2 = reset_age_step(s)
+    if s2 != s:
+        open(p, 'w').write(s2); print('patched (reset age)', p)
+    else:
+        print('already patched', p)
+    sys.exit(0)
 helper = '''
 # K2: Creality's MCU bootloader runs for 15 s after every reset and listens at 115200 baud for 0x75.
 # Klippy's reconnect bytes at 230400 can contain that byte when read at 115200, which leaves the
@@ -53,5 +69,6 @@ s = s.replace(old_att, '''            elif self._baud:
 ''', 1)
 if not any(l.strip() in ('import time', ) or l.startswith('import') and ' time' in l for l in s.splitlines()[:30]):
     s = 'import time\n' + s
+s = reset_age_step(s)
 open(p, 'w').write(s)
 print('patched', p)

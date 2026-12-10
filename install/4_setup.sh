@@ -31,7 +31,7 @@ for f in klippy-glibc.tgz KlipperScreen.tgz ks-root.tar; do
 done
 
 say "Installing on the printer (20-40 minutes, it downloads packages)"
-on_debian "bash $R/repo/install/printer/setup_debian.sh" || die "see the message above. You can run this step again."
+on_debian "TIMEZONE='$TIMEZONE' bash $R/repo/install/printer/setup_debian.sh" || die "see the message above. You can run this step again."
 
 say "Installing the latest update (FTP, screen buttons, heat check)"
 bash "$ROOT/updates/2026-11-16/push.sh" --build-only

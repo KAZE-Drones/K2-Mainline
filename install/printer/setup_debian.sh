@@ -16,6 +16,14 @@ for _ in $(seq 1 30); do
   sleep 2
 done
 
+say "Time zone: ${TIMEZONE:-UTC}"
+TZN=${TIMEZONE:-UTC}
+if [ -f "/usr/share/zoneinfo/$TZN" ]; then
+  timedatectl set-timezone "$TZN"
+else
+  echo "unknown time zone '$TZN' (see /usr/share/zoneinfo): left at $(timedatectl show -p Timezone --value)"
+fi
+
 say "System packages (their files live on UDISK, the system partition is small)"
 mkdir -p $D/apt/lists/partial $D/apt/cache/archives/partial $D/tmp $D/pip-cache
 cat > /etc/apt/apt.conf.d/99k2-udisk <<EOF

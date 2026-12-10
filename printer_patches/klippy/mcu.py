@@ -170,6 +170,14 @@ def k2_note_reset():
             f.write('%.3f' % (time.time(),))
     except OSError:
         pass
+def k2_reset_age(window=16.5):
+    """Seconds since klippy last reset an MCU, if that is within the bootloader window."""
+    try:
+        with open(K2_RESET_STAMP) as f:
+            age = time.time() - float(f.read())
+    except (OSError, ValueError):
+        return None
+    return age if 0. <= age <= window else None
 def k2_wait_for_bootloader(reactor, window=16.5):
     try:
         with open(K2_RESET_STAMP) as f:
@@ -766,6 +774,15 @@ class MCURestartHelper:
     def _restart_via_command(self):
         if ((self._reset_cmd is None and self._config_reset_cmd is None)
             or not self._clocksync.is_active()):
+            age = k2_reset_age()
+            if age is not None:
+                # K2: a FIRMWARE_RESTART while klippy still waits out the bootloader window after
+                # the previous reset (2026-12-10: a second tap on the screen 13 s after the first).
+                # The MCU was reset moments ago and is starting: nothing to do, the next start
+                # connects once the window is over.
+                logging.info("K2: MCU '%s' was reset %.1f s ago and is still starting:"
+                             " no second reset needed", self._name, age)
+                return
             logging.info("Unable to issue reset command on MCU '%s'",
                          self._name)
             return
