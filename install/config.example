@@ -9,3 +9,8 @@ WIFI_NAME=""
 WIFI_PASSWORD=""
 # Two-letter country code, needed for 5 GHz channels.
 WIFI_COUNTRY=US
+
+# Time zone for the printer's clock and logs (Klipper, Moonraker, the screen). The clock itself is set
+# over the internet in UTC; this only picks the local time shown. Names: America/Chicago,
+# America/New_York, America/Denver, America/Los_Angeles, Europe/Berlin, ... (tz database names).
+TIMEZONE=UTC
