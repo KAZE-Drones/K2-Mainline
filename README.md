@@ -423,6 +423,30 @@ Undo an update:
 ssh -i ~/.ssh/k2_printer_ed25519 k2@PRINTER_IP "sudo bash /mnt/UDISK/k2-updates/k2-update-2026-11-16/rollback.sh"
 ```
 
+### Update to the latest version of this repo
+
+`install/printer/update_printer.sh` brings an installed printer up to the files in your checkout: the K2
+Klipper add-ons, the screen fix, `printer.cfg` (your SAVE_CONFIG calibration is kept) and, if you give one,
+the time zone. Nothing heats or moves. From the project folder, with the printer idle:
+
+```bash
+git pull
+```
+
+```bash
+git archive HEAD | ssh -i ~/.ssh/k2_printer_ed25519 k2@PRINTER_IP "sudo rm -rf /mnt/UDISK/k2install/repo && sudo mkdir -p /mnt/UDISK/k2install/repo && sudo tar xf - -C /mnt/UDISK/k2install/repo"
+```
+
+```bash
+ssh -i ~/.ssh/k2_printer_ed25519 k2@PRINTER_IP "sudo bash /mnt/UDISK/k2install/repo/install/printer/update_printer.sh --tz America/Chicago"
+```
+
+`printer.cfg` is replaced whole. Anything that only your printer has (an add-on macro pack, your own
+macros or overrides) goes in `config/local/*.cfg` next to it: that folder is read last and is never
+touched by an update. If your `printer.cfg` has sections or includes the repo's does not, the script
+lists them and changes nothing. Move them into `config/local/`, or add `--force` to drop them. Every
+replaced file is backed up in `/mnt/UDISK/k2-updates/backup-<date>/`.
+
 ## Custom boot logo
 
 The boot logo is the picture the printer shows for the first seconds after power-on. The install leaves
@@ -510,6 +534,7 @@ ssh -i ~/.ssh/k2_printer_ed25519 k2@PRINTER_IP "sudo sh /tmp/install_bootlogo.sh
 | The printer went back to Creality's screen after step 3 | It found no network for 8 minutes and returned to stock by itself. Fix the Wi-Fi in `install/config` or plug in Ethernet, then run steps 2 and 3 again. |
 | Step 4 stops part way | Run it again. It picks up safely. |
 | Screen is green | Switch the printer off, wait 10 seconds, switch it on. |
+| After **Firmware Restart** the screen shows an error or a Restart button for about 20 seconds | Wait. The boards need about 16 seconds to start after a reset. Pressing Restart again in that time does nothing (the log says the MCU "is still starting"). |
 | Klipper shows an error | Open the web page. The log is at `/mnt/UDISK/klipper-mainline/logs/klippy.log`, also over FTP under `/logs`. |
 | No chamber camera | Unplug anything from the Micro USB port inside the printer. The camera shares that port. |
 | Times on the printer are hours off | The printer runs on UTC. Set your zone: `ssh k2@<printer> sudo timedatectl set-timezone America/Chicago` (your zone's name), then restart Klipper. New installs use `TIMEZONE` in `install/config`. |
