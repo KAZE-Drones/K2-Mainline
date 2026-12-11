@@ -86,6 +86,8 @@ chown -R root:root $KS/opt/KlipperScreen
 install -m 755 $REPO/backups/os_build/klipperscreen/start-x.sh $KS/opt/ks/start-x.sh
 # No "Screen DPMS" switch in the screen's Settings: DPMS leaves the panel green (DISPLAY.md 4.2b)
 sh $REPO/klipperscreen/ks_no_dpms.sh
+# No Macros button on the job screen while printing or paused
+sh $REPO/klipperscreen/ks_lock_macros.sh
 sh $REPO/backups/os_build/klipperscreen/ks_add_mpv.sh
 sh $REPO/klipperscreen/ks_add_ffmpeg.sh
 # Wi-Fi tab on the screen. Not needed on an Ethernet-only printer, so a failure here does not stop the install.

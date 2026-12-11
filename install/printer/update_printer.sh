@@ -4,7 +4,8 @@
 # Run it from a copy of the repo on the printer (e.g. /mnt/UDISK/k2install/repo, where step 4 puts it).
 #  1. Klipper (host side): the K2 extras (k2_motor, k2_belt, k2_keepout, load cell) and the patched mcu.py,
 #     the same files and patches as install/2_build.sh.
-#  2. Printer screen: start-x.sh (DPMS forced off) and no "Screen DPMS" switch in KlipperScreen's Settings.
+#  2. Printer screen: start-x.sh (DPMS forced off), no "Screen DPMS" switch in KlipperScreen's Settings, and
+#     no Macros button on the job screen (printing or paused).
 #  3. printer.cfg: replaced by config/printer.cfg, keeping the live SAVE_CONFIG block. A section or include
 #     that only the live file has would be lost: the script lists them and stops; move them into
 #     config/local/*.cfg next to printer.cfg (read last, overrides), or rerun with --force to drop them.
@@ -28,7 +29,7 @@ done
 say() { printf '\n== %s\n' "$*"; }
 [ "$(id -u)" = 0 ] || { echo "run as root (sudo)"; exit 1; }
 for f in config/printer.cfg klippy/extras/k2_keepout.py printer_patches/klippy/mcu.py \
-         backups/os_build/klipperscreen/start-x.sh klipperscreen/ks_no_dpms.sh; do
+         backups/os_build/klipperscreen/start-x.sh klipperscreen/ks_no_dpms.sh klipperscreen/ks_lock_macros.sh; do
   [ -f "$REPO/$f" ] || { echo "$REPO/$f missing: run this from a full repo checkout"; exit 1; }
 done
 [ -d "$KL/extras" ] || { echo "$KL not found: is this an installed K2 Mainline printer?"; exit 1; }
@@ -88,10 +89,11 @@ find "$KL" -name __pycache__ -prune -exec rm -rf {} +
 
 # ---- 2. printer screen ----
 if [ -d "$KS/opt/KlipperScreen" ]; then
-  say "Screen: DPMS off, no Screen DPMS switch"
+  say "Screen: DPMS off, no Screen DPMS switch, no Macros during a print"
   mkdir -p "$BK/ks"; cp -p "$KS/opt/ks/start-x.sh" "$KS/opt/ks/KlipperScreen.conf" "$BK/ks/" 2>/dev/null || true
   install -m 755 "$REPO/backups/os_build/klipperscreen/start-x.sh" "$KS/opt/ks/start-x.sh"
   sh "$REPO/klipperscreen/ks_no_dpms.sh"
+  sh "$REPO/klipperscreen/ks_lock_macros.sh"
 fi
 
 # ---- 3b. printer.cfg ----
